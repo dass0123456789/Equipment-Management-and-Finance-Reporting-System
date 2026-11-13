@@ -1,331 +1,578 @@
 const ExcelJS = require('exceljs');
+const fs = require('fs');
+const path = require('path');
+const JSZip = require('jszip');
 const prisma = require('../utils/prisma');
+const { resolveFiscalYear } = require('../utils/fiscalYear');
+
+/**
+ * ค่าคงที่ของแบบฟอร์ม "แบบทะเบียนครุภัณฑ์" กรมประชาสัมพันธ์
+ * อ้างอิงไฟล์ต้นแบบ backend/templates/asset-register-template.xlsx
+ */
+const TEMPLATE_FILE = path.join(__dirname, '..', '..', 'templates', 'asset-register-template.xlsx');
+const SHEET_NAME = 'แบบทะเบียนครุภัณฑ์';
+const ROWS_PER_PAGE = 17;
+const FIRST_BLOCK_ROW = 29;
+const BLOCK_HEIGHT = 26; // title .. signature (row 2)
+const COLUMN_COUNT = 12;
+// แถวลงนาม merge ถึงคอลัมน์ Q (A:Q) เพราะข้อความยาวเกินความกว้าง A:L ของต้นแบบ
+const SIGNATURE_SPAN = 17;
+
+const TITLE_TEXT = 'แบบทะเบียนครุภัณฑ์';
+const AGENCY_TEXT = 'ส่วนราชการ        กรมประชาสัมพันธ์';
+
+// แถวหัวตาราง 2 บรรทัดตามต้นแบบ (ไม่มีคอลัมน์ "ลำดับที่")
+const TABLE_HEADER_LINE_1 = [
+  'วัน เดือน ปี',
+  'เลขที่หรือ',
+  'ยี่ห้อ ชนิด แบบ',
+  'หมายเลข',
+  'ราคาต่อ',
+  'วิธีการ',
+  'เลขที่',
+  'ใช้ประจำที่',
+  'หลักฐาน',
+  'รายการ',
+  'เลขที่',
+  'หมายเหตุ',
+];
+const TABLE_HEADER_LINE_2 = [
+  '',
+  'รหัส',
+  'ขนาดและลักษณะ',
+  'และทะเบียน',
+  'หน่วย(บาท)',
+  'ได้มา',
+  'เอกสาร',
+  '',
+  'การจ่าย',
+  'เปลี่ยนแปลง',
+  'เอกสาร',
+  '',
+];
+
+// กลุ่มเลขช่องตามแบบฟอร์มราชการ
+const GROUP_NUMBERS = {
+  2: '(4)',
+  4: '(5)',
+  6: '(6)',
+  7: '(7)',
+  9: '(8)',
+  10: '(9)',
+  11: '(10)',
+};
+
+// ช่องลงนามคณะกรรมการ (ข้อความคงที่จากต้นแบบ)
+const SIGNATURE_LINE_1 =
+  '    (ลงชื่อ) ……..……………….....……….. ประธานกรรมการ   (ลงชื่อ).........................................กรรมการ   (ลงชื่อ)........................................กรรมการ   ';
+const SIGNATURE_LINE_2 =
+  '    (ลงชื่อ) ……..….....……………………..กรรมการและเลขานุการ   (ลงชื่อ).........................................กรรมการและผู้ช่วยเลขานุการ  ';
+
+const THAI_MONTHS_SHORT = [
+  'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.',
+  'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.',
+];
+
+const clone = (value) => (value === undefined || value === null ? value : JSON.parse(JSON.stringify(value)));
 
 class ReportService {
   /**
-   * Helper to format a Date into Thai Buddhist Era date string (e.g. "15 ม.ค. 2567")
+   * แปลงวันที่เป็นข้อความไทยแบบ "d ดดด bb" (ปี พ.ศ. 2 หลัก) ตามต้นแบบ
    */
-  formatThaiDate(date) {
-    if (!date) return '-';
+  formatThaiDateShort(date) {
+    if (!date) return '';
     const d = new Date(date);
-    if (isNaN(d.getTime())) return '-';
-    const day = String(d.getDate()).padStart(2, '0');
-    const thaiMonths = [
-      'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.',
-      'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.',
-    ];
-    const month = thaiMonths[d.getMonth()];
-    const thaiYear = d.getFullYear() + 543;
-    return `${day} ${month} ${thaiYear}`;
+    if (Number.isNaN(d.getTime())) return '';
+    const day = d.getDate();
+    const month = THAI_MONTHS_SHORT[d.getMonth()];
+    const thaiYearShort = String(d.getFullYear() + 543).slice(-2);
+    return `${day} ${month} ${thaiYearShort}`;
   }
 
   /**
-   * Build official government asset register Excel workbook
-   * @param {object} filters { year, categoryId, locationId }
-   * @returns {Promise<ExcelJS.Workbook>}
+   * แปลงราคาเป็นข้อความตามต้นแบบ: จำนวนเต็มลงท้าย ".-" / มีสตางค์แสดง 2 ตำแหน่ง
    */
-  async generateAssetRegisterExcel(filters = {}) {
-    const { year, categoryId, locationId } = filters;
+  formatPriceLiteral(price) {
+    if (price === undefined || price === null || price === '') return '';
+    const value = Number(price);
+    if (!Number.isFinite(value)) return '';
+    const hasSatang = Math.round(value * 100) % 100 !== 0;
+    if (hasSatang) {
+      return value.toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      });
+    }
+    return `${value.toLocaleString('en-US')}.-`;
+  }
 
+  /**
+   * สร้างเงื่อนไข Prisma จากตัวกรองรายงาน (ใช้ร่วมกันระหว่าง preview และ export)
+   * @param {object} filters { fiscalYear|year, categoryId, locationId, equipmentTypeId, status }
+   * @returns {{where: object, fiscalYear: number|null}}
+   */
+  buildWhere(filters = {}) {
     const where = {};
+    const fiscalYear = resolveFiscalYear(filters.fiscalYear ?? filters.year);
 
-    let filterYearGregorian = null;
-    let filterYearThai = null;
-
-    if (year) {
-      const parsedYear = parseInt(year, 10);
-      if (!isNaN(parsedYear)) {
-        if (parsedYear > 2400) {
-          filterYearThai = parsedYear;
-          filterYearGregorian = parsedYear - 543;
-        } else {
-          filterYearGregorian = parsedYear;
-          filterYearThai = parsedYear + 543;
-        }
-
-        const startOfYear = new Date(`${filterYearGregorian}-01-01T00:00:00.000Z`);
-        const endOfYear = new Date(`${filterYearGregorian}-12-31T23:59:59.999Z`);
-
-        where.acquisitionDate = {
-          gte: startOfYear,
-          lte: endOfYear,
-        };
-      }
+    if (fiscalYear) {
+      // ปีงบประมาณไทย 1 ต.ค. – 30 ก.ย.
+      const gregorianYear = fiscalYear - 543;
+      where.acquisitionDate = {
+        gte: new Date(Date.UTC(gregorianYear - 1, 9, 1, 0, 0, 0, 0)),
+        lte: new Date(Date.UTC(gregorianYear, 8, 30, 23, 59, 59, 999)),
+      };
     }
 
-    if (categoryId) {
-      where.categoryId = categoryId;
+    if (filters.categoryId) {
+      where.categoryId = filters.categoryId;
     }
 
-    if (locationId) {
-      where.locationId = locationId;
+    if (filters.locationId) {
+      where.locationId = filters.locationId;
     }
 
-    // Fetch assets and metadata in parallel
-    const [assets, category, location] = await Promise.all([
-      prisma.asset.findMany({
-        where,
-        include: {
-          category: true,
-          equipmentType: true,
-          location: true,
-        },
-        orderBy: [{ acquisitionDate: 'asc' }, { assetNumber: 'asc' }],
-      }),
-      categoryId ? prisma.category.findUnique({ where: { id: categoryId } }) : null,
-      locationId ? prisma.location.findUnique({ where: { id: locationId } }) : null,
-    ]);
+    if (filters.equipmentTypeId) {
+      where.equipmentTypeId = filters.equipmentTypeId;
+    }
 
-    // Create Excel Workbook
-    const workbook = new ExcelJS.Workbook();
-    workbook.creator = 'EMFRS - Equipment Management System';
-    workbook.lastModifiedBy = 'EMFRS System';
-    workbook.created = new Date();
-    workbook.modified = new Date();
+    if (filters.status) {
+      where.status = filters.status;
+    }
 
-    const worksheet = workbook.addWorksheet('ทะเบียนครุภัณฑ์', {
-      pageSetup: {
-        paperSize: 9, // A4
-        orientation: 'landscape',
-        fitToPage: true,
-        fitToWidth: 1,
-        fitToHeight: 0,
-        margins: {
-          left: 0.5,
-          right: 0.5,
-          top: 0.75,
-          bottom: 0.75,
-          header: 0.3,
-          footer: 0.3,
-        },
+    return { where, fiscalYear };
+  }
+
+  /**
+   * ดึงรายการครุภัณฑ์ตามเงื่อนไขรายงาน (เรียงตามวันที่ได้มา แล้วเลขครุภัณฑ์)
+   */
+  async findAssets(filters = {}) {
+    const { where } = this.buildWhere(filters);
+
+    return prisma.asset.findMany({
+      where,
+      include: {
+        category: true,
+        equipmentType: true,
+        location: true,
       },
-      views: [{ showGridLines: true }],
+      orderBy: [{ acquisitionDate: 'asc' }, { assetNumber: 'asc' }],
     });
+  }
 
-    // Setup column widths
-    worksheet.columns = [
-      { key: 'index', width: 8 }, // ลำดับที่
-      { key: 'acqDate', width: 16 }, // วัน เดือน ปี ที่ได้มา
-      { key: 'assetNum', width: 24 }, // หมายเลขครุภัณฑ์
-      { key: 'desc', width: 38 }, // รายการ (ยี่ห้อ ชนิด แบบ ขนาดและลักษณะ)
-      { key: 'serial', width: 20 }, // หมายเลขประจำเครื่อง
-      { key: 'price', width: 18 }, // ราคาต่อหน่วย (บาท)
-      { key: 'method', width: 18 }, // วิธีการได้มา
-      { key: 'docRef', width: 24 }, // หลักฐานเอกสาร
-      { key: 'location', width: 26 }, // ใช้ประจำที่
-      { key: 'remarks', width: 20 }, // หมายเหตุ
-    ];
+  /**
+   * ข้อมูลสำหรับตาราง preview ในหน้าออกรายงาน (12 คอลัมน์เดียวกับไฟล์ Excel)
+   */
+  async getPreviewAssets(filters = {}) {
+    return this.findAssets(filters);
+  }
 
-    // Define border style
-    const thinBorder = {
-      top: { style: 'thin' },
-      left: { style: 'thin' },
-      bottom: { style: 'thin' },
-      right: { style: 'thin' },
+  /**
+   * เก็บสไตล์ของเซลล์ในบล็อกต้นแบบ (หน้าแรกของ template) ไว้ใช้สร้างทุกหน้า
+   */
+  captureTemplateStyles(worksheet) {
+    const cellStyle = (rowNumber, columnNumber) => {
+      const cell = worksheet.getCell(rowNumber, columnNumber);
+      return {
+        font: clone(cell.font),
+        fill: clone(cell.fill),
+        border: clone(cell.border),
+        alignment: clone(cell.alignment),
+        numFmt: cell.numFmt,
+      };
     };
 
-    // Row 1: Header Title
-    worksheet.mergeCells('A1:J1');
-    const titleCell = worksheet.getCell('A1');
-    titleCell.value = 'ทะเบียนคุมทรัพย์สิน (ทะเบียนครุภัณฑ์)';
-    titleCell.font = { name: 'Sarabun', size: 16, bold: true };
-    titleCell.alignment = { horizontal: 'center', vertical: 'middle' };
-    worksheet.getRow(1).height = 30;
-
-    // Row 2: Department and Unit
-    worksheet.mergeCells('A2:E2');
-    worksheet.mergeCells('F2:J2');
-    const deptCell = worksheet.getCell('A2');
-    deptCell.value = 'ส่วนราชการ: กรมประชาสัมพันธ์';
-    deptCell.font = { name: 'Sarabun', size: 12, bold: true };
-    deptCell.alignment = { horizontal: 'left', vertical: 'middle' };
-
-    const unitCell = worksheet.getCell('F2');
-    unitCell.value = `หน่วยงาน: ${location ? location.name : 'ทุกหน่วยงาน/สถานที่'}`;
-    unitCell.font = { name: 'Sarabun', size: 12, bold: true };
-    unitCell.alignment = { horizontal: 'right', vertical: 'middle' };
-    worksheet.getRow(2).height = 22;
-
-    // Row 3: Category and Fiscal Year
-    worksheet.mergeCells('A3:E3');
-    worksheet.mergeCells('F3:J3');
-    const catCell = worksheet.getCell('A3');
-    catCell.value = `ประเภทครุภัณฑ์: ${category ? `${category.code ? category.code + ' - ' : ''}${category.name}` : 'ทุกประเภท'}`;
-    catCell.font = { name: 'Sarabun', size: 12, bold: true };
-    catCell.alignment = { horizontal: 'left', vertical: 'middle' };
-
-    const yearCell = worksheet.getCell('F3');
-    yearCell.value = `ประจำปีงบประมาณ: ${filterYearThai ? `พ.ศ. ${filterYearThai}` : 'ทั้งหมด'}`;
-    yearCell.font = { name: 'Sarabun', size: 12, bold: true };
-    yearCell.alignment = { horizontal: 'right', vertical: 'middle' };
-    worksheet.getRow(3).height = 22;
-
-    // Blank row 4
-    worksheet.getRow(4).height = 10;
-
-    // Row 5: Table Column Headers
-    const headers = [
-      'ลำดับที่',
-      'วัน เดือน ปี\nที่ได้มา',
-      'หมายเลขครุภัณฑ์',
-      'รายการ\n(ยี่ห้อ ชนิด แบบ ขนาดและลักษณะ)',
-      'หมายเลขประจำเครื่อง\n(Serial No.)',
-      'ราคาต่อหน่วย\n(บาท)',
-      'วิธีการได้มา',
-      'หลักฐานเอกสาร',
-      'ใช้ประจำที่',
-      'หมายเหตุ',
-    ];
-
-    const headerRow = worksheet.getRow(5);
-    headerRow.height = 36;
-
-    headers.forEach((text, i) => {
-      const cell = headerRow.getCell(i + 1);
-      cell.value = text;
-      cell.font = { name: 'Sarabun', size: 11, bold: true, color: { argb: 'FF1A202C' } };
-      cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
-      cell.fill = {
-        type: 'pattern',
-        pattern: 'solid',
-        fgColor: { argb: 'FFE2E8F0' }, // light slate
-      };
-      cell.border = thinBorder;
-    });
-
-    // Populate Data Rows
-    let currentRowIndex = 6;
-    let totalPrice = 0;
-
-    assets.forEach((asset, idx) => {
-      const row = worksheet.getRow(currentRowIndex);
-      row.height = 26;
-
-      const numPrice = asset.price ? Number(asset.price) : 0;
-      totalPrice += numPrice;
-
-      row.getCell(1).value = idx + 1; // Index
-      row.getCell(1).alignment = { horizontal: 'center', vertical: 'middle' };
-
-      row.getCell(2).value = this.formatThaiDate(asset.acquisitionDate); // Acquisition Date
-      row.getCell(2).alignment = { horizontal: 'center', vertical: 'middle' };
-
-      row.getCell(3).value = asset.assetNumber; // Asset Number
-      row.getCell(3).alignment = { horizontal: 'center', vertical: 'middle' };
-
-      row.getCell(4).value = asset.name; // Name / Description
-      row.getCell(4).alignment = { horizontal: 'left', vertical: 'middle', wrapText: true };
-
-      row.getCell(5).value = asset.serialNumber || '-'; // Serial Number
-      row.getCell(5).alignment = { horizontal: 'center', vertical: 'middle' };
-
-      row.getCell(6).value = numPrice; // Price
-      row.getCell(6).numFmt = '#,##0.00';
-      row.getCell(6).alignment = { horizontal: 'right', vertical: 'middle' };
-
-      row.getCell(7).value = asset.acquisitionMethod || '-'; // Method
-      row.getCell(7).alignment = { horizontal: 'center', vertical: 'middle' };
-
-      row.getCell(8).value = asset.documentRef || '-'; // Document ref
-      row.getCell(8).alignment = { horizontal: 'left', vertical: 'middle', wrapText: true };
-
-      row.getCell(9).value = asset.location?.name || '-'; // Location
-      row.getCell(9).alignment = { horizontal: 'left', vertical: 'middle', wrapText: true };
-
-      row.getCell(10).value = asset.remarks || (asset.status !== 'ACTIVE' ? `สถานะ: ${asset.status}` : '-'); // Remarks
-      row.getCell(10).alignment = { horizontal: 'left', vertical: 'middle', wrapText: true };
-
-      // Apply borders and fonts to all 10 cells in the data row
-      for (let c = 1; c <= 10; c++) {
-        const cell = row.getCell(c);
-        cell.font = { name: 'Sarabun', size: 10 };
-        cell.border = thinBorder;
-      }
-
-      currentRowIndex++;
-    });
-
-    // If no assets found, show an empty placeholder row
-    if (assets.length === 0) {
-      worksheet.mergeCells(`A${currentRowIndex}:J${currentRowIndex}`);
-      const emptyCell = worksheet.getCell(`A${currentRowIndex}`);
-      emptyCell.value = 'ไม่พบข้อมูลครุภัณฑ์ตามเงื่อนไขที่ระบุ';
-      emptyCell.font = { name: 'Sarabun', size: 11, italic: true };
-      emptyCell.alignment = { horizontal: 'center', vertical: 'middle' };
-      for (let c = 1; c <= 10; c++) {
-        worksheet.getRow(currentRowIndex).getCell(c).border = thinBorder;
-      }
-      worksheet.getRow(currentRowIndex).height = 28;
-      currentRowIndex++;
-    }
-
-    // Total Row
-    worksheet.mergeCells(`A${currentRowIndex}:E${currentRowIndex}`);
-    const totalLabelCell = worksheet.getCell(`A${currentRowIndex}`);
-    totalLabelCell.value = 'รวมมูลค่าทั้งสิ้น';
-    totalLabelCell.font = { name: 'Sarabun', size: 11, bold: true };
-    totalLabelCell.alignment = { horizontal: 'right', vertical: 'middle' };
-
-    const totalValueCell = worksheet.getCell(`F${currentRowIndex}`);
-    totalValueCell.value = totalPrice;
-    totalValueCell.numFmt = '#,##0.00';
-    totalValueCell.font = { name: 'Sarabun', size: 11, bold: true };
-    totalValueCell.alignment = { horizontal: 'right', vertical: 'middle' };
-
-    for (let c = 1; c <= 10; c++) {
-      const cell = worksheet.getRow(currentRowIndex).getCell(c);
-      cell.border = thinBorder;
-      cell.fill = {
-        type: 'pattern',
-        pattern: 'solid',
-        fgColor: { argb: 'FFF8FAFC' },
-      };
-    }
-    worksheet.getRow(currentRowIndex).height = 26;
-    currentRowIndex++;
-
-    // Spacer before signature block
-    currentRowIndex += 2;
-
-    // Footer Signature block
-    // Left column: ประธานกรรมการ (Chairman)
-    // Right column: กรรมการ (Committee members)
-    const sigRow1 = currentRowIndex;
-    worksheet.getCell(`B${sigRow1}`).value = '(ลงชื่อ) ................................................................ ประธานกรรมการ';
-    worksheet.getCell(`B${sigRow1}`).font = { name: 'Sarabun', size: 11 };
-
-    worksheet.getCell(`G${sigRow1}`).value = '(ลงชื่อ) ................................................................ กรรมการ';
-    worksheet.getCell(`G${sigRow1}`).font = { name: 'Sarabun', size: 11 };
-
-    const sigRow2 = sigRow1 + 1;
-    worksheet.getCell(`B${sigRow2}`).value = '       (............................................................)';
-    worksheet.getCell(`B${sigRow2}`).font = { name: 'Sarabun', size: 11 };
-
-    worksheet.getCell(`G${sigRow2}`).value = '       (............................................................)';
-    worksheet.getCell(`G${sigRow2}`).font = { name: 'Sarabun', size: 11 };
-
-    const sigRow3 = sigRow2 + 1;
-    worksheet.getCell(`B${sigRow3}`).value = 'ตำแหน่ง ................................................................';
-    worksheet.getCell(`B${sigRow3}`).font = { name: 'Sarabun', size: 11 };
-
-    worksheet.getCell(`G${sigRow3}`).value = 'ตำแหน่ง ................................................................';
-    worksheet.getCell(`G${sigRow3}`).font = { name: 'Sarabun', size: 11 };
-
-    const sigRow4 = sigRow3 + 2;
-    worksheet.getCell(`G${sigRow4}`).value = '(ลงชื่อ) ................................................................ กรรมการ';
-    worksheet.getCell(`G${sigRow4}`).font = { name: 'Sarabun', size: 11 };
-
-    const sigRow5 = sigRow4 + 1;
-    worksheet.getCell(`G${sigRow5}`).value = '       (............................................................)';
-    worksheet.getCell(`G${sigRow5}`).font = { name: 'Sarabun', size: 11 };
-
-    const sigRow6 = sigRow5 + 1;
-    worksheet.getCell(`G${sigRow6}`).value = 'ตำแหน่ง ................................................................';
-    worksheet.getCell(`G${sigRow6}`).font = { name: 'Sarabun', size: 11 };
+    const rowStyles = (rowNumber) =>
+      Array.from({ length: COLUMN_COUNT }, (_, index) => cellStyle(rowNumber, index + 1));
 
     return {
-      workbook,
-      filename: `asset-register-${filterYearThai || 'all'}.xlsx`,
+      title: rowStyles(29),
+      page: rowStyles(30),
+      category: rowStyles(31),
+      group: rowStyles(32),
+      header1: rowStyles(33),
+      header2: rowStyles(34),
+      data: rowStyles(35),
+      signature1: cellStyle(53, 1),
+      signature2: cellStyle(54, 1),
+    };
+  }
+
+  /**
+   * ใช้สไตล์กับเซลล์ (clone ก่อนทุกครั้งเพื่อไม่ให้ object ถูกใช้ร่วมกัน)
+   */
+  applyStyle(cell, style) {
+    if (!style) return;
+    if (style.font) cell.font = clone(style.font);
+    if (style.fill) cell.fill = clone(style.fill);
+    if (style.border) cell.border = clone(style.border);
+    if (style.alignment) cell.alignment = clone(style.alignment);
+    if (style.numFmt) cell.numFmt = style.numFmt;
+  }
+
+  applyRowStyles(worksheet, rowNumber, styles) {
+    const row = worksheet.getRow(rowNumber);
+    for (let column = 1; column <= COLUMN_COUNT; column += 1) {
+      this.applyStyle(row.getCell(column), styles[column - 1]);
+    }
+    return row;
+  }
+
+  addBottomBorder(style) {
+    const border = clone(style.border) || {};
+    border.bottom = { style: 'thin', color: { indexed: 64 } };
+    return { ...style, border };
+  }
+
+  /**
+   * เขียนข้อมูลลงแถวข้อมูลของหน้า
+   */
+  writeDataRow(worksheet, rowNumber, asset, dataStyles) {
+    const row = worksheet.getRow(rowNumber);
+    for (let column = 1; column <= COLUMN_COUNT; column += 1) {
+      this.applyStyle(row.getCell(column), dataStyles[column - 1]);
+    }
+
+    if (!asset) {
+      row.height = 23.25;
+      return;
+    }
+
+    const dash = (value) => {
+      if (value === undefined || value === null) return '-';
+      const text = String(value).trim();
+      return text === '' ? '-' : text;
+    };
+
+    const custodian = asset.custodian ? String(asset.custodian).trim() : '';
+    const remarks = asset.remarks ? String(asset.remarks).trim() : '';
+    const remarkParts = [];
+    if (remarks) remarkParts.push(remarks);
+    if (custodian) remarkParts.push(`(ผู้ใช้: ${custodian})`);
+
+    const values = [
+      dash(this.formatThaiDateShort(asset.acquisitionDate)),
+      dash(asset.assetNumber),
+      dash(asset.name),
+      dash(asset.serialNumber),
+      dash(this.formatPriceLiteral(asset.price)),
+      dash(asset.acquisitionMethod),
+      dash(asset.documentRef),
+      dash(asset.location?.name),
+      dash(asset.disbursementProof),
+      dash(asset.changeDetails),
+      dash(asset.changeDocumentRef),
+      remarkParts.length > 0 ? remarkParts.join(' ') : '-',
+    ];
+
+    values.forEach((value, index) => {
+      row.getCell(index + 1).value = value;
+    });
+
+    // คอลัมน์ L เป็นคอลัมน์สุดท้าย ข้อความยาวจะล้นทะลุเส้นตารางออกนอกตาราง
+    // วางช่องว่างในคอลัมน์ M (นอก print area) เพื่อให้ Excel ตัดข้อความที่ขอบช่อง L
+    row.getCell(COLUMN_COUNT + 1).value = ' ';
+
+    row.height = 23.25;
+  }
+
+  /**
+   * สร้างหนึ่งหน้าของแบบฟอร์ม (header + 17 แถวข้อมูล + ช่องลงนาม)
+   */
+  buildPage(worksheet, pageIndex, pageAssets, styles, meta) {
+    const startRow = FIRST_BLOCK_ROW + pageIndex * BLOCK_HEIGHT;
+
+    const titleRow = startRow;
+    const numberRow = startRow + 1;
+    const categoryRow = startRow + 2;
+    const groupRow = startRow + 3;
+    const headerRow1 = startRow + 4;
+    const headerRow2 = startRow + 5;
+    const firstDataRow = startRow + 6;
+    const spacerRow = startRow + BLOCK_HEIGHT - 3;
+    const signatureRow1 = startRow + BLOCK_HEIGHT - 2;
+    const signatureRow2 = startRow + BLOCK_HEIGHT - 1;
+
+    // ชื่อแบบฟอร์ม
+    this.applyRowStyles(worksheet, titleRow, styles.title);
+    worksheet.getRow(titleRow).height = 23.25;
+    worksheet.getCell(titleRow, 1).value = TITLE_TEXT;
+
+    // แผ่นที่ และส่วนราชการ
+    this.applyRowStyles(worksheet, numberRow, styles.page);
+    worksheet.getRow(numberRow).height = 23.25;
+    worksheet.getCell(numberRow, 1).value = `แผ่นที่ ${pageIndex + 1}`;
+    worksheet.getCell(numberRow, 10).value = AGENCY_TEXT;
+    // ช่องว่างคอลัมน์ M กันข้อความหัวรายงานล้นเกินขอบขวาตาราง (คอลัมน์ L)
+    worksheet.getCell(numberRow, COLUMN_COUNT + 1).value = ' ';
+
+    // ประเภท (2), ชื่อหรือชนิดครุภัณฑ์ (3), หน่วยงาน (1)
+    const equipmentTypes = [];
+    pageAssets.forEach((asset) => {
+      const name = asset.equipmentType?.name;
+      if (name && !equipmentTypes.includes(name)) equipmentTypes.push(name);
+    });
+
+    this.applyRowStyles(worksheet, categoryRow, styles.category);
+    worksheet.getRow(categoryRow).height = 20.25;
+    worksheet.getCell(categoryRow, 1).value = `ประเภท (2)      ${meta.categoryName} `;
+    worksheet.getCell(categoryRow, 4).value = `ชื่อหรือชนิดครุภัณฑ์ (3)  ${equipmentTypes.join(',')}`;
+    worksheet.getCell(categoryRow, 8).value = ` หน่วยงาน (1)    ${meta.agencyName}`;
+    worksheet.getCell(categoryRow, COLUMN_COUNT + 1).value = ' ';
+
+    // แถวกลุ่มเลขช่อง (4)..(10)
+    this.applyRowStyles(worksheet, groupRow, styles.group);
+    worksheet.getRow(groupRow).height = 23.25;
+    Object.entries(GROUP_NUMBERS).forEach(([column, text]) => {
+      worksheet.getCell(groupRow, Number(column)).value = text;
+    });
+
+    // หัวตาราง 2 บรรทัด
+    this.applyRowStyles(worksheet, headerRow1, styles.header1);
+    this.applyRowStyles(worksheet, headerRow2, styles.header2);
+    worksheet.getRow(headerRow1).height = 23.25;
+    worksheet.getRow(headerRow2).height = 23.25;
+    TABLE_HEADER_LINE_1.forEach((text, index) => {
+      worksheet.getCell(headerRow1, index + 1).value = text || null;
+    });
+    TABLE_HEADER_LINE_2.forEach((text, index) => {
+      worksheet.getCell(headerRow2, index + 1).value = text || null;
+    });
+
+    // 17 แถวข้อมูล (แถวสุดท้ายเพิ่มเส้นล่างปิดตาราง)
+    const lastDataRow = firstDataRow + ROWS_PER_PAGE - 1;
+    for (let index = 0; index < ROWS_PER_PAGE; index += 1) {
+      const rowNumber = firstDataRow + index;
+      const isLast = rowNumber === lastDataRow;
+      const dataStyles = isLast ? styles.data.map((style) => this.addBottomBorder(style)) : styles.data;
+      this.writeDataRow(worksheet, rowNumber, pageAssets[index] || null, dataStyles);
+    }
+
+    // แถวว่างก่อนช่องลงนาม
+    worksheet.getRow(spacerRow).height = 23.25;
+
+    // ช่องลงนาม (รวมเซลล์ A:L ทั้งแถว)
+    const signature1Cell = worksheet.getCell(signatureRow1, 1);
+    this.applyStyle(signature1Cell, styles.signature1);
+    signature1Cell.value = SIGNATURE_LINE_1;
+    // ขยาย merge ถึงคอลัมน์ O เพราะข้อความบรรทัดที่ 1 ยาวเกินความกว้าง A:L ของต้นแบบ
+    // (ต้นแบบเองถูกตัดคำว่า "กรรมการ" ตัวสุดท้ายหาย) — ช่วง M:O จะถูกเพิ่มใน print area
+    worksheet.mergeCells(signatureRow1, 1, signatureRow1, SIGNATURE_SPAN);
+    worksheet.getRow(signatureRow1).height = 24;
+
+    const signature2Cell = worksheet.getCell(signatureRow2, 1);
+    this.applyStyle(signature2Cell, styles.signature2);
+    signature2Cell.value = SIGNATURE_LINE_2;
+    worksheet.mergeCells(signatureRow2, 1, signatureRow2, SIGNATURE_SPAN);
+    worksheet.getRow(signatureRow2).height = 24;
+
+    return signatureRow2;
+  }
+
+  /**
+   * ใส่ drawing1.xml (กรอบข้อความปก) กลับเข้าไฟล์ .xlsx ที่ exceljs สร้าง
+   * เนื่องจาก exceljs ไม่รองรับ drawing/text box
+   */
+  async injectCoverDrawing(buffer) {
+    const templateBuffer = await fs.promises.readFile(TEMPLATE_FILE);
+    const templateZip = await JSZip.loadAsync(templateBuffer);
+    const drawingFile = templateZip.file('xl/drawings/drawing1.xml');
+    if (!drawingFile) {
+      return buffer;
+    }
+    const drawingXml = await drawingFile.async('string');
+
+    const outputZip = await JSZip.loadAsync(buffer);
+    outputZip.file('xl/drawings/drawing1.xml', drawingXml);
+
+    const sheetPath = 'xl/worksheets/sheet1.xml';
+    let sheetXml = await outputZip.file(sheetPath).async('string');
+    if (!/<drawing\b/.test(sheetXml)) {
+      if (!/xmlns:r=/.test(sheetXml)) {
+        sheetXml = sheetXml.replace(
+          /<worksheet\b/,
+          '<worksheet xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"'
+        );
+      }
+      sheetXml = sheetXml.replace('</worksheet>', '<drawing r:id="rIdCoverDrawing"/></worksheet>');
+      outputZip.file(sheetPath, sheetXml);
+    }
+
+    const relsPath = 'xl/worksheets/_rels/sheet1.xml.rels';
+    const relationship =
+      '<Relationship Id="rIdCoverDrawing" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/>';
+    let relsXml;
+    if (outputZip.file(relsPath)) {
+      relsXml = await outputZip.file(relsPath).async('string');
+      if (!relsXml.includes('../drawings/drawing1.xml')) {
+        relsXml = relsXml.replace('</Relationships>', `${relationship}</Relationships>`);
+      }
+    } else {
+      relsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${relationship}</Relationships>`;
+    }
+    outputZip.file(relsPath, relsXml);
+
+    const contentTypesPath = '[Content_Types].xml';
+    let contentTypesXml = await outputZip.file(contentTypesPath).async('string');
+    if (!contentTypesXml.includes('/xl/drawings/drawing1.xml')) {
+      contentTypesXml = contentTypesXml.replace(
+        '</Types>',
+        '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/></Types>'
+      );
+      outputZip.file(contentTypesPath, contentTypesXml);
+    }
+
+    // แก้ฟอนต์ Normal (fontId 0) ให้เป็น CordiaUPC 14 เหมือนต้นแบบ
+    // exceljs เขียน styles.xml ใหม่ด้วย Calibri ทำให้ความกว้างคอลัมน์แบบ pt ใหญ่ขึ้น ~10%
+    // และคอลัมน์ L ถูกตัดขอบขวาเมื่อพิมพ์ A4
+    const stylesPath = 'xl/styles.xml';
+    const stylesXml = await outputZip.file(stylesPath).async('string');
+    const patchedStylesXml = stylesXml.replace(
+      /<font>(?:(?!<\/font>).)*?<\/font>/,
+      '<font><sz val="14"/><name val="CordiaUPC"/><family val="2"/></font>'
+    );
+    outputZip.file(stylesPath, patchedStylesXml);
+
+    return outputZip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
+  }
+
+  /**
+   * สร้างไฟล์ Excel ตามแบบทะเบียนครุภัณฑ์จากไฟล์ต้นแบบ
+   * @param {object} filters { fiscalYear|year, categoryId, locationId, equipmentTypeId, status }
+   * @returns {Promise<{buffer: Buffer, filename: string}>}
+   */
+  async generateAssetRegisterExcel(filters = {}) {
+    if (!fs.existsSync(TEMPLATE_FILE)) {
+      const error = new Error(
+        'ไม่พบไฟล์ต้นแบบรายงาน (backend/templates/asset-register-template.xlsx) กรุณาติดตั้งไฟล์ต้นแบบก่อนส่งออก'
+      );
+      error.statusCode = 500;
+      throw error;
+    }
+
+    const { categoryId, locationId } = filters;
+
+    let assets;
+    let category;
+    let location;
+    try {
+      [assets, category, location] = await Promise.all([
+        this.findAssets(filters),
+        categoryId ? prisma.category.findUnique({ where: { id: categoryId } }) : null,
+        locationId ? prisma.location.findUnique({ where: { id: locationId } }) : null,
+      ]);
+    } catch (error) {
+      error.statusCode = error.statusCode || 500;
+      throw error;
+    }
+
+    const { fiscalYear } = this.buildWhere(filters);
+
+    let workbook;
+    try {
+      workbook = new ExcelJS.Workbook();
+      await workbook.xlsx.readFile(TEMPLATE_FILE);
+    } catch (error) {
+      const templateError = new Error(
+        'ไม่สามารถอ่านไฟล์ต้นแบบรายงาน (backend/templates/asset-register-template.xlsx) ได้ กรุณาตรวจสอบไฟล์ต้นแบบ'
+      );
+      templateError.statusCode = 500;
+      throw templateError;
+    }
+
+    const sourceSheet = workbook.worksheets[0];
+    const styles = this.captureTemplateStyles(sourceSheet);
+    const templateLayout = {
+      defaultRowHeight: sourceSheet.properties.defaultRowHeight || 23.25,
+      columnWidths: sourceSheet.columns
+        .slice(0, COLUMN_COUNT)
+        .map((column) => column.width),
+      margins: clone(sourceSheet.pageSetup.margins) || {},
+    };
+
+    // สร้าง worksheet ใหม่จากสไตล์ต้นแบบ แล้วตัด sheet เดิมทั้งหมดออก
+    // (template มี sheet ซ้ำ/ซ่อน 23-31 และ Sheet4 ที่ไม่ต้องใช้)
+    [...workbook.worksheets].forEach((sheet) => {
+      workbook.removeWorksheet(sheet.id);
+    });
+
+    // ล้าง defined name ของ sheet เดิม (เช่น _FilterDatabase) ที่ชี้ไปยัง sheet ที่ถูกลบ
+    workbook.definedNames.matrixMap = {};
+    workbook.views = [{ activeTab: 0 }];
+
+    const worksheet = workbook.addWorksheet(SHEET_NAME, {
+      properties: { defaultRowHeight: templateLayout.defaultRowHeight },
+      views: [{ state: 'normal', showGridLines: true, zoomScale: 100 }],
+    });
+
+    templateLayout.columnWidths.forEach((width, index) => {
+      if (width) worksheet.getColumn(index + 1).width = width;
+    });
+
+    const categoryName = category?.name || '';
+    const agencyName = (location?.agency || location?.name || '').trim();
+    const meta = { categoryName, agencyName };
+
+    const pages = [];
+    for (let index = 0; index < assets.length; index += ROWS_PER_PAGE) {
+      pages.push(assets.slice(index, index + ROWS_PER_PAGE));
+    }
+    if (pages.length === 0) {
+      pages.push([]);
+    }
+
+    let lastRow = FIRST_BLOCK_ROW;
+    pages.forEach((pageAssets, pageIndex) => {
+      lastRow = this.buildPage(worksheet, pageIndex, pageAssets, styles, meta);
+    });
+
+    // แถวว่างใต้กรอบข้อความปก: ลดความสูงลงเล็กน้อยเพื่อให้ปกพิมพ์ได้พอดี 1 หน้า A4
+    // (ไม่กระทบตำแหน่ง/ขนาดกรอบข้อความซึ่งผูกกับแถวที่ 5-23)
+    for (let rowNumber = 24; rowNumber < FIRST_BLOCK_ROW; rowNumber += 1) {
+      worksheet.getRow(rowNumber).height = 12;
+    }
+
+    // ตั้งค่าการพิมพ์: A4 แนวนอน, fit-to-1-page-wide เหมือนต้นแบบ
+    // (ต้นแบบตั้ง FitToPagesWide=1 ทำให้ย่อให้พอดีความกว้างกระดาษเสมอ
+    //  เมื่อเปลี่ยนกระดาษเป็น A4 คอลัมน์จะไม่ถูกตัดขอบขวา)
+    worksheet.pageSetup.paperSize = 9; // A4
+    worksheet.pageSetup.orientation = 'landscape';
+    worksheet.pageSetup.fitToPage = true;
+    worksheet.pageSetup.fitToWidth = 1;
+    // fitToHeight = 0 → ย่อตามความกว้างเท่านั้น และ Excel ยังเคารพ manual row break
+    // (ถ้า fitToHeight > 0 Excel จะคำนวณหน้าใหม่ทั้งเอกสารและเมิน manual break)
+    worksheet.pageSetup.fitToHeight = 0;
+    worksheet.pageSetup.margins = templateLayout.margins;
+    // print area ขยายถึงคอลัมน์ Q ตาม merge แถวลงนาม (A:Q)
+    worksheet.pageSetup.printArea = `A1:Q${lastRow}`;
+
+    // เปิดหน้าใหม่หลังกรอบข้อความปก และหลังทุกหน้าของแบบฟอร์ม
+    // (รวม block สุดท้ายด้วย — ถ้าไม่มี break ปิดท้าย Excel จะเสียบ automatic break
+    //  กลาง block เมื่อ block สูงเกินหน้า A4 ทำให้แถวลงนามถูกตัดหาย)
+    const rowBreaks = [{ id: FIRST_BLOCK_ROW - 1, max: 16383, man: 1 }];
+    for (let pageIndex = 0; pageIndex < pages.length; pageIndex += 1) {
+      rowBreaks.push({
+        id: FIRST_BLOCK_ROW + pageIndex * BLOCK_HEIGHT + BLOCK_HEIGHT - 1,
+        max: 16383,
+        man: 1,
+      });
+    }
+    worksheet.rowBreaks = rowBreaks;
+
+    // ไม่ใส่ autofilter ตามแบบฟอร์มราชการ
+    worksheet.autoFilter = undefined;
+
+    worksheet.headerFooter.oddFooter = '';
+    worksheet.headerFooter.evenFooter = '';
+    worksheet.headerFooter.firstFooter = '';
+
+    const xlsxBuffer = await workbook.xlsx.writeBuffer();
+    const buffer = await this.injectCoverDrawing(Buffer.from(xlsxBuffer));
+
+    const fileYear = fiscalYear || '';
+    return {
+      buffer,
+      filename: `04 ${fileYear} สบร. (บำรุงรักษา) ส่วนที่ 2.xlsx`,
     };
   }
 }

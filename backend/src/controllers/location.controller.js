@@ -22,8 +22,8 @@ class LocationController {
 
   async create(req, res, next) {
     try {
-      const { name } = req.body;
-      const location = await locationService.create({ name });
+      const { name, agency } = req.body;
+      const location = await locationService.create({ name, agency });
       return createdResponse(res, location, 'Location created successfully');
     } catch (error) {
       next(error);
@@ -32,8 +32,8 @@ class LocationController {
 
   async update(req, res, next) {
     try {
-      const { name } = req.body;
-      const updatedLocation = await locationService.update(req.params.id, { name });
+      const { name, agency } = req.body;
+      const updatedLocation = await locationService.update(req.params.id, { name, agency });
       return successResponse(res, updatedLocation, 'Location updated successfully');
     } catch (error) {
       next(error);

@@ -33,11 +33,31 @@ const createAssetValidator = [
     .trim()
     .isLength({ max: 150 })
     .withMessage('Acquisition method cannot exceed 150 characters'),
-  body('documentRef')
+  body(['documentRef', 'documentReference'])
     .optional({ nullable: true })
     .trim()
     .isLength({ max: 150 })
     .withMessage('Document reference cannot exceed 150 characters'),
+  body('disbursementProof')
+    .optional({ nullable: true })
+    .trim()
+    .isLength({ max: 150 })
+    .withMessage('Disbursement proof cannot exceed 150 characters'),
+  body('changeDetails')
+    .optional({ nullable: true })
+    .trim()
+    .isLength({ max: 255 })
+    .withMessage('Change details cannot exceed 255 characters'),
+  body('changeDocumentRef')
+    .optional({ nullable: true })
+    .trim()
+    .isLength({ max: 150 })
+    .withMessage('Change document reference cannot exceed 150 characters'),
+  body('custodian')
+    .optional({ nullable: true })
+    .trim()
+    .isLength({ max: 150 })
+    .withMessage('Custodian cannot exceed 150 characters'),
   body('status')
     .optional()
     .isIn(['ACTIVE', 'REPAIRING', 'DISPOSED'])
@@ -100,11 +120,31 @@ const updateAssetValidator = [
     .trim()
     .isLength({ max: 150 })
     .withMessage('Acquisition method cannot exceed 150 characters'),
-  body('documentRef')
+  body(['documentRef', 'documentReference'])
     .optional({ nullable: true })
     .trim()
     .isLength({ max: 150 })
     .withMessage('Document reference cannot exceed 150 characters'),
+  body('disbursementProof')
+    .optional({ nullable: true })
+    .trim()
+    .isLength({ max: 150 })
+    .withMessage('Disbursement proof cannot exceed 150 characters'),
+  body('changeDetails')
+    .optional({ nullable: true })
+    .trim()
+    .isLength({ max: 255 })
+    .withMessage('Change details cannot exceed 255 characters'),
+  body('changeDocumentRef')
+    .optional({ nullable: true })
+    .trim()
+    .isLength({ max: 150 })
+    .withMessage('Change document reference cannot exceed 150 characters'),
+  body('custodian')
+    .optional({ nullable: true })
+    .trim()
+    .isLength({ max: 150 })
+    .withMessage('Custodian cannot exceed 150 characters'),
   body('status')
     .optional()
     .isIn(['ACTIVE', 'REPAIRING', 'DISPOSED'])

@@ -11,6 +11,25 @@ class AssetController {
     }
   }
 
+  async getStats(req, res, next) {
+    try {
+      const stats = await assetService.getStats(req.query);
+      return successResponse(res, stats, 'Asset statistics retrieved successfully');
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async getRecent(req, res, next) {
+    try {
+      const limit = req.query.limit || 10;
+      const recent = await assetService.getRecent(limit, req.query);
+      return successResponse(res, recent, 'Recent assets retrieved successfully');
+    } catch (error) {
+      next(error);
+    }
+  }
+
   async getById(req, res, next) {
     try {
       const asset = await assetService.getById(req.params.id);

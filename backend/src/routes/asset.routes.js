@@ -14,6 +14,8 @@ const router = express.Router();
 router.use(authenticate);
 
 router.get('/', listAssetQueryValidator, assetController.getAll);
+router.get('/stats', assetController.getStats);
+router.get('/recent', assetController.getRecent);
 router.get('/:id', validateIdParam(), assetController.getById);
 router.post('/', authorize('ADMIN', 'ASSET_MANAGER'), createAssetValidator, assetController.create);
 router.put('/:id', authorize('ADMIN', 'ASSET_MANAGER'), validateIdParam(), updateAssetValidator, assetController.update);

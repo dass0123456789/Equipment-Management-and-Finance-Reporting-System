@@ -1,15 +1,10 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import reportApi from '../../api/reportApi';
 import categoryApi from '../../api/categoryApi';
+import equipmentTypeApi from '../../api/equipmentTypeApi';
 import locationApi from '../../api/locationApi';
 import LoadingSpinner from '../../components/LoadingSpinner';
-import StatusBadge from '../../components/StatusBadge';
-import {
-  getFiscalYearOptions,
-  getCurrentFiscalYear,
-  formatThaiDate,
-  formatCurrency,
-} from '../../utils/thaiDate';
+import { getFiscalYearOptions, formatThaiDate, formatCurrency } from '../../utils/thaiDate';
 import toast from 'react-hot-toast';
 import {
   IoDocumentTextOutline,
@@ -18,20 +13,22 @@ import {
   IoEyeOutline,
   IoStatsChartOutline,
   IoInformationCircleOutline,
+  IoAlertCircleOutline,
 } from 'react-icons/io5';
 
 export const ReportExportPage = () => {
   const fiscalYears = getFiscalYearOptions(5);
-  const currentFY = getCurrentFiscalYear();
 
-  // Filters
-  const [fiscalYear, setFiscalYear] = useState(currentFY);
+  // Filters (export requires fiscalYear + categoryId + locationId)
+  const [fiscalYear, setFiscalYear] = useState('');
   const [categoryId, setCategoryId] = useState('');
+  const [equipmentTypeId, setEquipmentTypeId] = useState('');
   const [locationId, setLocationId] = useState('');
   const [status, setStatus] = useState('');
 
   // Dropdown data
   const [categories, setCategories] = useState([]);
+  const [equipmentTypes, setEquipmentTypes] = useState([]);
   const [locations, setLocations] = useState([]);
 
   // Preview data
@@ -43,8 +40,9 @@ export const ReportExportPage = () => {
   useEffect(() => {
     const fetchOptions = async () => {
       try {
-        const [catRes, locRes] = await Promise.allSettled([
+        const [catRes, typeRes, locRes] = await Promise.allSettled([
           categoryApi.getCategories({ limit: 100 }),
+          equipmentTypeApi.getEquipmentTypes({ limit: 100 }),
           locationApi.getLocations({ limit: 100 }),
         ]);
 
@@ -53,6 +51,13 @@ export const ReportExportPage = () => {
             ? catRes.value
             : catRes.value.data || catRes.value.items || [];
           setCategories(catList);
+        }
+
+        if (typeRes.status === 'fulfilled' && typeRes.value) {
+          const typeList = Array.isArray(typeRes.value)
+            ? typeRes.value
+            : typeRes.value.data || typeRes.value.items || [];
+          setEquipmentTypes(typeList);
         }
 
         if (locRes.status === 'fulfilled' && locRes.value) {
@@ -74,8 +79,9 @@ export const ReportExportPage = () => {
     setLoadingPreview(true);
     try {
       const params = {
-        fiscalYear,
+        fiscalYear: fiscalYear || undefined,
         categoryId: categoryId || undefined,
+        equipmentTypeId: equipmentTypeId || undefined,
         locationId: locationId || undefined,
         status: status || undefined,
       };
@@ -85,85 +91,52 @@ export const ReportExportPage = () => {
       setPreviewData(items);
     } catch (err) {
       console.error('Failed to load report preview:', err);
+      setPreviewData([]);
       toast.error('ไม่สามารถโหลดตัวอย่างรายงานได้');
     } finally {
       setLoadingPreview(false);
     }
-  }, [fiscalYear, categoryId, locationId, status]);
+  }, [fiscalYear, categoryId, equipmentTypeId, locationId, status]);
 
   useEffect(() => {
     handleLoadPreview();
   }, [handleLoadPreview]);
 
-  // Handle Export Excel
+  const missingRequiredFilters = !fiscalYear || !categoryId || !locationId;
+  const canExport = !missingRequiredFilters;
+
+  // Handle Export Excel (.xlsx only — no CSV fallback)
   const handleExport = async () => {
+    if (missingRequiredFilters) {
+      toast.error('กรุณาเลือกปีงบประมาณ ประเภทครุภัณฑ์ และหน่วยงานก่อนส่งออก');
+      return;
+    }
+
     setExporting(true);
     try {
       const params = {
         fiscalYear,
-        categoryId: categoryId || undefined,
-        locationId: locationId || undefined,
+        categoryId,
+        equipmentTypeId: equipmentTypeId || undefined,
+        locationId,
         status: status || undefined,
       };
 
       const res = await reportApi.exportReport(params);
       const blob = res.data || res;
-      const fileName = `รายงานทะเบียนคุมครุภัณฑ์_ปีงบประมาณ_${fiscalYear}.xlsx`;
+      const disposition = res.headers?.['content-disposition'] || '';
+      const filenameMatch = /filename\*=UTF-8''([^;]+)/i.exec(disposition);
+      const fileName = filenameMatch
+        ? decodeURIComponent(filenameMatch[1])
+        : `04 ${fiscalYear} สบร. (บำรุงรักษา) ส่วนที่ 2.xlsx`;
       reportApi.downloadBlob(blob, fileName);
       toast.success('ส่งออกไฟล์ Excel สำเร็จ');
     } catch (err) {
       console.error('Export failed:', err);
-      // Fallback: If backend excel export endpoint is not ready, generate client-side CSV
-      try {
-        generateClientCsv();
-        toast.success('ส่งออกรายงานในรูปแบบ CSV สำเร็จ');
-      } catch {
-        toast.error('เกิดข้อผิดพลาดในการส่งออกรายงาน');
-      }
+      toast.error('ไม่สามารถส่งออกไฟล์ Excel ได้ กรุณาตรวจสอบเงื่อนไขแล้วลองใหม่');
     } finally {
       setExporting(false);
     }
-  };
-
-  // Client-side CSV fallback generator
-  const generateClientCsv = () => {
-    const headers = [
-      'ลำดับ',
-      'เลขครุภัณฑ์',
-      'ชื่อรายการครุภัณฑ์',
-      'หมายเลขเครื่อง(S/N)',
-      'ประเภท',
-      'ชนิด',
-      'สถานที่',
-      'ราคา(บาท)',
-      'วันที่ได้มา',
-      'วิธีการได้มา',
-      'เอกสารอ้างอิง',
-      'สถานะ',
-    ];
-
-    const rows = previewData.map((item, idx) => [
-      idx + 1,
-      `"${item.assetNumber || ''}"`,
-      `"${item.name || ''}"`,
-      `"${item.serialNumber || ''}"`,
-      `"${item.category?.name || item.categoryName || ''}"`,
-      `"${item.equipmentType?.name || item.equipmentTypeName || ''}"`,
-      `"${item.location?.name || item.locationName || ''}"`,
-      item.price || 0,
-      `"${formatThaiDate(item.acquisitionDate, 'short')}"`,
-      `"${item.acquisitionMethod || ''}"`,
-      `"${item.documentReference || ''}"`,
-      `"${item.status || 'ACTIVE'}"`,
-    ]);
-
-    const csvContent =
-      '\uFEFF' + // UTF-8 BOM for Thai Excel compatibility
-      [headers.join(','), ...rows.map((e) => e.join(','))].join('\r\n');
-
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const fileName = `รายงานทะเบียนคุมครุภัณฑ์_ปีงบประมาณ_${fiscalYear}.csv`;
-    reportApi.downloadBlob(blob, fileName);
   };
 
   // Compute summary stats from previewData
@@ -171,6 +144,19 @@ export const ReportExportPage = () => {
   const activeCount = previewData.filter((i) => i.status === 'ACTIVE' || !i.status).length;
   const repairingCount = previewData.filter((i) => i.status === 'REPAIRING').length;
   const disposedCount = previewData.filter((i) => i.status === 'DISPOSED').length;
+
+  // Column 12: หมายเหตุ / ผู้ใช้ครุภัณฑ์ (แสดงเหมือนไฟล์ export)
+  const getRemarksText = (item) => {
+    const parts = [];
+    if (item.remarks) parts.push(item.remarks);
+    if (item.custodian) parts.push(`(ผู้ใช้: ${item.custodian})`);
+    return parts.join(' ') || '-';
+  };
+
+  const formatPrice = (price) => {
+    const value = Number(price);
+    return value > 0 ? formatCurrency(price, false) : '-';
+  };
 
   return (
     <div className="space-y-6">
@@ -185,7 +171,7 @@ export const ReportExportPage = () => {
               ออกรายงานและส่งออกข้อมูลทางการเงิน
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              รายงานทะเบียนคุมครุภัณฑ์ภาครัฐ ตามระเบียบกระทรวงการคลัง กรมประชาสัมพันธ์
+              รายงานแบบทะเบียนครุภัณฑ์ กรมประชาสัมพันธ์ (12 คอลัมน์ตามฟอร์มราชการ)
             </p>
           </div>
         </div>
@@ -193,8 +179,15 @@ export const ReportExportPage = () => {
         <button
           type="button"
           onClick={handleExport}
-          disabled={exporting || previewData.length === 0}
-          className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white rounded-xl text-sm font-semibold shadow-md shadow-emerald-600/20 transition-all disabled:opacity-50"
+          disabled={exporting || !canExport}
+          title={
+            missingRequiredFilters
+              ? 'กรุณาเลือกปีงบประมาณ ประเภทครุภัณฑ์ และหน่วยงานก่อนส่งออก'
+              : !canExport
+                ? 'ไม่พบข้อมูลตามเงื่อนไขที่เลือก'
+                : 'ส่งออกไฟล์ Excel (.xlsx)'
+          }
+          className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white rounded-xl text-sm font-semibold shadow-md shadow-emerald-600/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {exporting ? (
             <LoadingSpinner size="sm" message="" />
@@ -214,17 +207,18 @@ export const ReportExportPage = () => {
           <span>เงื่อนไขการออกรายงาน</span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
           {/* Fiscal Year */}
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              ปีงบประมาณ (พ.ศ.)
+              ปีงบประมาณ (พ.ศ.) <span className="text-rose-500">*</span>
             </label>
             <select
               value={fiscalYear}
-              onChange={(e) => setFiscalYear(Number(e.target.value))}
+              onChange={(e) => setFiscalYear(e.target.value)}
               className="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-800 font-semibold focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
+              <option value="">-- ทุกปี (ดูตัวอย่าง) --</option>
               {fiscalYears.map((yr) => (
                 <option key={yr} value={yr}>
                   ปีงบประมาณ {yr}
@@ -236,7 +230,7 @@ export const ReportExportPage = () => {
           {/* Category */}
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              ประเภทครุภัณฑ์
+              ประเภทครุภัณฑ์ <span className="text-rose-500">*</span>
             </label>
             <select
               value={categoryId}
@@ -246,7 +240,26 @@ export const ReportExportPage = () => {
               <option value="">-- ทุกประเภท --</option>
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.name}
+                  {c.code ? `[${c.code}] ` : ''}{c.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Equipment Type */}
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              ชนิดครุภัณฑ์
+            </label>
+            <select
+              value={equipmentTypeId}
+              onChange={(e) => setEquipmentTypeId(e.target.value)}
+              className="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="">-- ทุกชนิด --</option>
+              {equipmentTypes.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
                 </option>
               ))}
             </select>
@@ -255,7 +268,7 @@ export const ReportExportPage = () => {
           {/* Location */}
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              สถานที่ / หน่วยงาน
+              หน่วยงาน / ใช้ประจำที่ <span className="text-rose-500">*</span>
             </label>
             <select
               value={locationId}
@@ -288,6 +301,16 @@ export const ReportExportPage = () => {
             </select>
           </div>
         </div>
+
+        {missingRequiredFilters && (
+          <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-800">
+            <IoAlertCircleOutline className="w-4 h-4 flex-shrink-0 mt-0.5" />
+            <span>
+              ต้องเลือก <b>ปีงบประมาณ</b>, <b>ประเภทครุภัณฑ์</b> และ <b>หน่วยงาน</b> ก่อนจึงจะส่งออกไฟล์ .xlsx ได้
+              (ตารางด้านล่างยังใช้ดูตัวอย่างข้อมูลได้ทุกเงื่อนไข)
+            </span>
+          </div>
+        )}
       </div>
 
       {/* Report Info & Financial Summary Card */}
@@ -297,11 +320,11 @@ export const ReportExportPage = () => {
           <IoInformationCircleOutline className="w-6 h-6 text-blue-600 flex-shrink-0 mt-0.5" />
           <div className="text-xs text-blue-900 leading-relaxed">
             <span className="font-bold block text-sm mb-1">
-              คำอธิบายรายงานทะเบียนคุมครุภัณฑ์ (EMFRS Report)
+              คำอธิบายรายงานแบบทะเบียนครุภัณฑ์ (EMFRS Report)
             </span>
-            รายงานนี้สรุปบัญชีรายการครุภัณฑ์ทั้งหมดตามเงื่อนไขที่เลือก โดยแสดงเลขครุภัณฑ์, รายละเอียดเครื่อง,
-            ราคาทุน, วันที่ได้มา, สถานที่จัดเก็บ, และสถานะการใช้งานจริง สามารถนำไฟล์ Excel
-            ไปใช้ประกอบรายงานทางการเงินและการตรวจนับพัสดุประจำปีงบประมาณ {fiscalYear} ได้ทันที
+            รายงานนี้สร้างไฟล์ .xlsx ตามแบบทะเบียนครุภัณฑ์ กรมประชาสัมพันธ์ จำนวน 12 คอลัมน์
+            โดยหัวรายงานจะแสดงประเภท (2), ชื่อหรือชนิดครุภัณฑ์ (3) และหน่วยงาน (1) ตามที่เลือก
+            พร้อมช่องลงนามคณะกรรมการในทุกหน้า (หน้าเว็บนี้แสดงตัวอย่างข้อมูลเท่านั้น)
           </div>
         </div>
 
@@ -317,7 +340,7 @@ export const ReportExportPage = () => {
             <div className="text-2xl font-extrabold text-slate-900">
               {formatCurrency(totalPrice)}
             </div>
-            <div className="text-xs text-slate-500 mt-1 flex gap-2">
+            <div className="text-xs text-slate-500 mt-1 flex flex-wrap gap-2">
               <span>ทั้งหมด {previewData.length} รายการ</span>
               <span>•</span>
               <span className="text-emerald-600 font-medium">ปกติ {activeCount}</span>
@@ -330,7 +353,7 @@ export const ReportExportPage = () => {
         </div>
       </div>
 
-      {/* Preview Table */}
+      {/* Preview Table (12 columns matching exported form) */}
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50/50">
           <div className="flex items-center gap-2">
@@ -344,7 +367,7 @@ export const ReportExportPage = () => {
             type="button"
             onClick={handleLoadPreview}
             disabled={loadingPreview}
-            className="text-xs font-semibold text-blue-600 hover:text-blue-700"
+            className="text-xs font-semibold text-blue-600 hover:text-blue-700 disabled:opacity-50"
           >
             รีเฟรชข้อมูล
           </button>
@@ -358,50 +381,66 @@ export const ReportExportPage = () => {
           <div className="text-center py-16 px-4">
             <p className="text-sm font-semibold text-slate-700">ไม่พบข้อมูลตามเงื่อนไขที่เลือก</p>
             <p className="text-xs text-slate-400 mt-1">
-              ลองเปลี่ยนปีงบประมาณ หรือปรับเปลี่ยนตัวกรองประเภทและสถานที่
+              ลองเปลี่ยนปีงบประมาณ หรือปรับเปลี่ยนตัวกรองประเภท ชนิด และสถานที่
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto max-h-96">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200 sticky top-0">
+          <div className="overflow-x-auto max-h-[32rem]">
+            <table className="w-full min-w-[1280px] text-left text-xs">
+              <thead className="bg-slate-50 text-slate-600 uppercase tracking-wider border-b border-slate-200 sticky top-0 z-10">
                 <tr>
-                  <th className="px-4 py-3 font-semibold text-center w-12">ลำดับ</th>
-                  <th className="px-5 py-3 font-semibold">เลขครุภัณฑ์</th>
-                  <th className="px-5 py-3 font-semibold">ชื่อ / รายการ</th>
-                  <th className="px-4 py-3 font-semibold">ประเภท</th>
-                  <th className="px-4 py-3 font-semibold">สถานที่</th>
-                  <th className="px-4 py-3 font-semibold text-right">ราคาจัดซื้อ</th>
-                  <th className="px-4 py-3 font-semibold">วันที่ได้มา</th>
-                  <th className="px-4 py-3 font-semibold text-center">สถานะ</th>
+                  <th className="px-3 py-3 font-semibold min-w-[110px]">วัน เดือน ปี ที่ได้มา</th>
+                  <th className="px-3 py-3 font-semibold min-w-[140px]">เลขที่หรือรหัส</th>
+                  <th className="px-3 py-3 font-semibold min-w-[220px]">ยี่ห้อ ชนิด แบบ ขนาดและลักษณะ</th>
+                  <th className="px-3 py-3 font-semibold min-w-[130px]">หมายเลขและทะเบียน</th>
+                  <th className="px-3 py-3 font-semibold text-right min-w-[110px]">ราคาต่อหน่วย (บาท)</th>
+                  <th className="px-3 py-3 font-semibold min-w-[110px]">วิธีการได้มา</th>
+                  <th className="px-3 py-3 font-semibold min-w-[150px]">เลขที่เอกสาร</th>
+                  <th className="px-3 py-3 font-semibold min-w-[130px]">ใช้ประจำที่</th>
+                  <th className="px-3 py-3 font-semibold min-w-[130px]">หลักฐานการจ่าย</th>
+                  <th className="px-3 py-3 font-semibold min-w-[130px]">รายการเปลี่ยนแปลง</th>
+                  <th className="px-3 py-3 font-semibold min-w-[140px]">เลขที่เอกสาร (เปลี่ยนแปลง)</th>
+                  <th className="px-3 py-3 font-semibold min-w-[180px]">หมายเหตุ / ผู้ใช้ครุภัณฑ์</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {previewData.map((item, idx) => (
-                  <tr key={item.id || idx} className="hover:bg-slate-50/80 transition-colors">
-                    <td className="px-4 py-3 text-center text-xs text-slate-400 font-mono">
-                      {idx + 1}
-                    </td>
-                    <td className="px-5 py-3 font-mono text-xs font-medium text-blue-600 whitespace-nowrap">
-                      {item.assetNumber}
-                    </td>
-                    <td className="px-5 py-3 font-medium text-slate-800">
-                      {item.name}
-                    </td>
-                    <td className="px-4 py-3 text-slate-600 text-xs whitespace-nowrap">
-                      {item.category?.name || item.categoryName || '-'}
-                    </td>
-                    <td className="px-4 py-3 text-slate-600 text-xs whitespace-nowrap">
-                      {item.location?.name || item.locationName || '-'}
-                    </td>
-                    <td className="px-4 py-3 text-slate-700 text-xs font-semibold text-right whitespace-nowrap">
-                      {formatCurrency(item.price)}
-                    </td>
-                    <td className="px-4 py-3 text-slate-500 text-xs whitespace-nowrap">
+                  <tr key={item.id || idx} className="hover:bg-slate-50/80 transition-colors align-top">
+                    <td className="px-3 py-3 text-slate-500 whitespace-nowrap">
                       {formatThaiDate(item.acquisitionDate)}
                     </td>
-                    <td className="px-4 py-3 text-center whitespace-nowrap">
-                      <StatusBadge status={item.status} />
+                    <td className="px-3 py-3 font-mono font-medium text-blue-600 whitespace-nowrap">
+                      {item.assetNumber || '-'}
+                    </td>
+                    <td className="px-3 py-3 font-medium text-slate-800">
+                      {item.name || '-'}
+                    </td>
+                    <td className="px-3 py-3 text-slate-600 font-mono whitespace-nowrap">
+                      {item.serialNumber || '-'}
+                    </td>
+                    <td className="px-3 py-3 text-slate-700 font-semibold text-right whitespace-nowrap">
+                      {formatPrice(item.price)}
+                    </td>
+                    <td className="px-3 py-3 text-slate-600 whitespace-nowrap">
+                      {item.acquisitionMethod || '-'}
+                    </td>
+                    <td className="px-3 py-3 text-slate-600">
+                      {item.documentRef || '-'}
+                    </td>
+                    <td className="px-3 py-3 text-slate-600">
+                      {item.location?.name || '-'}
+                    </td>
+                    <td className="px-3 py-3 text-slate-600">
+                      {item.disbursementProof || '-'}
+                    </td>
+                    <td className="px-3 py-3 text-slate-600">
+                      {item.changeDetails || '-'}
+                    </td>
+                    <td className="px-3 py-3 text-slate-600">
+                      {item.changeDocumentRef || '-'}
+                    </td>
+                    <td className="px-3 py-3 text-slate-600">
+                      {getRemarksText(item)}
                     </td>
                   </tr>
                 ))}
@@ -415,4 +454,3 @@ export const ReportExportPage = () => {
 };
 
 export default ReportExportPage;
-

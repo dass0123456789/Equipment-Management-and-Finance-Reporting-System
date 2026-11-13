@@ -3,6 +3,9 @@ const bcrypt = require('bcryptjs');
 
 const prisma = new PrismaClient();
 
+// หน่วยงานต้นสังกัดของสถานที่ทั้งหมด (ใช้ในหัวรายงานข้อ (1))
+const AGENCY_NAME = 'กองวิศวกรรมและเทคโนโลยีการกระจายเสียง';
+
 async function main() {
   console.log('--- Starting Database Seeding ---');
 
@@ -47,23 +50,38 @@ async function main() {
 
   console.log('Seeded Users:', { admin: admin.username, manager: manager.username, tech: tech.username });
 
-  // 2. Seed Categories
+  // 2. Seed Categories (รหัสประเภทครุภัณฑ์ตามรหัสราชการ)
   const categoriesData = [
-    { code: '7440', name: 'ครุภัณฑ์คอมพิวเตอร์' },
-    { code: '7450', name: 'ครุภัณฑ์สำนักงาน' },
-    { code: '7460', name: 'ครุภัณฑ์สื่อสารและโทรคมนาคม' },
-    { code: '7470', name: 'ครุภัณฑ์ยานพาหนะและขนส่ง' },
-    { code: '7480', name: 'ครุภัณฑ์การศึกษาและการถ่ายภาพ' },
+    { code: '7440', name: 'ครุภัณฑ์สำนักงาน' },
+    { code: '7450', name: 'ครุภัณฑ์ไฟฟ้าและวิทยุ' },
+    { code: '7460', name: 'ครุภัณฑ์โฆษณาและเผยแพร่' },
+    { code: '7470', name: 'ครุภัณฑ์คอมพิวเตอร์' },
   ];
 
   const categories = [];
   for (const cat of categoriesData) {
-    let existing = await prisma.category.findFirst({ where: { name: cat.name } });
-    if (!existing) {
+    let existing = await prisma.category.findFirst({ where: { code: cat.code } });
+    if (existing) {
+      existing = await prisma.category.update({
+        where: { id: existing.id },
+        data: { name: cat.name, code: cat.code },
+      });
+    } else {
       existing = await prisma.category.create({ data: cat });
     }
     categories.push(existing);
   }
+
+  // ลบประเภท 7480 (รหัสเดิมที่ไม่ตรงกับรหัสราชการ) หากไม่มีครุภัณฑ์อ้างอิง
+  const obsoleteCategory = await prisma.category.findFirst({
+    where: { code: '7480' },
+    include: { _count: { select: { assets: true } } },
+  });
+  if (obsoleteCategory && obsoleteCategory._count.assets === 0) {
+    await prisma.category.delete({ where: { id: obsoleteCategory.id } });
+    console.log('Removed obsolete category: 7480');
+  }
+
   console.log(`Seeded ${categories.length} Categories`);
 
   // 3. Seed Equipment Types
@@ -89,7 +107,7 @@ async function main() {
   }
   console.log(`Seeded ${equipmentTypes.length} Equipment Types`);
 
-  // 4. Seed Locations
+  // 4. Seed Locations (ใช้ประจำที่) พร้อมหน่วยงานต้นสังกัด
   const locationsData = [
     'กลุ่มงานเทคโนโลยีสารสนเทศ',
     'กลุ่มงานการเงินและบัญชี',
@@ -102,38 +120,49 @@ async function main() {
   const locations = [];
   for (const locName of locationsData) {
     let existing = await prisma.location.findFirst({ where: { name: locName } });
-    if (!existing) {
-      existing = await prisma.location.create({ data: { name: locName } });
+    if (existing) {
+      existing = await prisma.location.update({
+        where: { id: existing.id },
+        data: { agency: AGENCY_NAME },
+      });
+    } else {
+      existing = await prisma.location.create({
+        data: { name: locName, agency: AGENCY_NAME },
+      });
     }
     locations.push(existing);
   }
   console.log(`Seeded ${locations.length} Locations`);
 
-  // Helper mappings
-  const compCat = categories.find((c) => c.code === '7440') || categories[0];
-  const offCat = categories.find((c) => c.code === '7450') || categories[1];
-  const commCat = categories.find((c) => c.code === '7460') || categories[2];
+  // Helper mappings (รหัสประเภทตามรหัสราชการ)
+  const officeCat = categories.find((c) => c.code === '7440');
+  const radioCat = categories.find((c) => c.code === '7450');
+  const compCat = categories.find((c) => c.code === '7470');
 
-  const pcType = equipmentTypes.find((t) => t.name.includes('ประมวลผล')) || equipmentTypes[0];
-  const nbType = equipmentTypes.find((t) => t.name.includes('Notebook')) || equipmentTypes[1];
-  const prnType = equipmentTypes.find((t) => t.name.includes('เครื่องพิมพ์')) || equipmentTypes[2];
-  const deskType = equipmentTypes.find((t) => t.name.includes('โต๊ะ')) || equipmentTypes[4];
-  const radioType = equipmentTypes.find((t) => t.name.includes('วิทยุ')) || equipmentTypes[7];
+  const pcType = equipmentTypes.find((t) => t.name.includes('ประมวลผล'));
+  const nbType = equipmentTypes.find((t) => t.name.includes('Notebook'));
+  const prnType = equipmentTypes.find((t) => t.name.includes('เครื่องพิมพ์'));
+  const deskType = equipmentTypes.find((t) => t.name.includes('โต๊ะ'));
+  const radioType = equipmentTypes.find((t) => t.name.includes('วิทยุ'));
 
-  const itLoc = locations.find((l) => l.name.includes('เทคโนโลยีสารสนเทศ')) || locations[0];
-  const finLoc = locations.find((l) => l.name.includes('การเงิน')) || locations[1];
-  const genLoc = locations.find((l) => l.name.includes('บริหารทั่วไป')) || locations[2];
+  const itLoc = locations.find((l) => l.name.includes('เทคโนโลยีสารสนเทศ'));
+  const finLoc = locations.find((l) => l.name.includes('การเงิน'));
+  const genLoc = locations.find((l) => l.name.includes('บริหารทั่วไป'));
 
-  // 5. Seed Assets
+  // 5. Seed Assets (เลขครุภัณฑ์ตรงกับรหัสประเภท + ข้อมูลครบ 12 คอลัมน์ตามแบบฟอร์ม)
   const assetsData = [
     {
-      assetNumber: '7440-001-0001/2567',
-      name: 'เครื่องคอมพิวเตอร์ All-in-One Dell OptiPlex 7400 i7/16GB/512GB SSD',
+      assetNumber: '7470-001-0001/2567',
+      name: 'เครื่องคอมพิวเตอร์ All-in-One Dell OptiPlex 7400 Core i7/16GB/512GB SSD',
       serialNumber: 'DELL-SN-8941235',
       price: 32500.0,
       acquisitionDate: new Date('2024-01-15T00:00:00.000Z'),
       acquisitionMethod: 'วิธีเฉพาะเจาะจง',
-      documentRef: 'บก.0024/2567 ลว. 15 ม.ค. 67',
+      documentRef: 'บก.0024/2567 ลว. 15 ม.ค. 2567',
+      disbursementProof: 'ใบสำคัญจ่ายที่ 12/2567',
+      changeDetails: null,
+      changeDocumentRef: null,
+      custodian: 'นายวีระชัย ใจเที่ยง',
       status: 'ACTIVE',
       remarks: 'ประจำโต๊ะเจ้าหน้าที่พัฒนาระบบ สภาพดี ใช้งานปกติ',
       categoryId: compCat.id,
@@ -141,13 +170,17 @@ async function main() {
       locationId: itLoc.id,
     },
     {
-      assetNumber: '7440-001-0002/2567',
+      assetNumber: '7470-001-0002/2567',
       name: 'เครื่องคอมพิวเตอร์โน้ตบุ๊ก Lenovo ThinkPad L14 Gen 4 Ryzen 7/16GB',
       serialNumber: 'LNVO-PF489211',
       price: 29800.0,
       acquisitionDate: new Date('2024-02-10T00:00:00.000Z'),
       acquisitionMethod: 'e-Bidding',
-      documentRef: 'สัญญาเลขที่ 15/2567 ลว. 10 ก.พ. 67',
+      documentRef: 'สัญญาเลขที่ 15/2567 ลว. 10 ก.พ. 2567',
+      disbursementProof: 'ใบสำคัญจ่ายที่ 18/2567',
+      changeDetails: null,
+      changeDocumentRef: null,
+      custodian: 'นางสาวกนกวรรณ สุขใจ',
       status: 'ACTIVE',
       remarks: 'สำหรับงานปฏิบัติการนอกสถานที่',
       categoryId: compCat.id,
@@ -155,13 +188,17 @@ async function main() {
       locationId: itLoc.id,
     },
     {
-      assetNumber: '7440-002-0001/2567',
+      assetNumber: '7470-002-0001/2567',
       name: 'เครื่องพิมพ์เลเซอร์มัลติฟังก์ชัน HP LaserJet Pro MFP 4103fdw',
       serialNumber: 'HP-VNC3J09214',
       price: 18900.0,
       acquisitionDate: new Date('2024-03-05T00:00:00.000Z'),
       acquisitionMethod: 'วิธีเฉพาะเจาะจง',
-      documentRef: 'บก.0058/2567 ลว. 5 มี.ค. 67',
+      documentRef: 'บก.0058/2567 ลว. 5 มี.ค. 2567',
+      disbursementProof: 'ใบสำคัญจ่ายที่ 22/2567',
+      changeDetails: null,
+      changeDocumentRef: null,
+      custodian: 'นายธนากร พูลทรัพย์',
       status: 'ACTIVE',
       remarks: 'เครื่องพิมพ์ส่วนกลางกลุ่มงานการเงิน',
       categoryId: compCat.id,
@@ -169,53 +206,85 @@ async function main() {
       locationId: finLoc.id,
     },
     {
-      assetNumber: '7450-001-0001/2566',
+      assetNumber: '7440-001-0001/2566',
       name: 'โต๊ะทำงานโครงเหล็กหน้าไม้เมลามีน ขนาด 1.50 เมตร พร้อมตู้ลิ้นชัก',
       serialNumber: 'DK-2566-0081',
       price: 6500.0,
       acquisitionDate: new Date('2023-11-20T00:00:00.000Z'),
       acquisitionMethod: 'ตกลงราคา',
-      documentRef: 'บก.0112/2566 ลว. 20 พ.ย. 66',
+      documentRef: 'บก.0112/2566 ลว. 20 พ.ย. 2566',
+      disbursementProof: 'ใบสำคัญจ่ายที่ 45/2566',
+      changeDetails: null,
+      changeDocumentRef: null,
+      custodian: 'นางสมพร ศรีสุข',
       status: 'ACTIVE',
       remarks: 'สภาพเรียบร้อย',
-      categoryId: offCat.id,
+      categoryId: officeCat.id,
       equipmentTypeId: deskType.id,
       locationId: genLoc.id,
     },
     {
-      assetNumber: '7460-001-0001/2566',
+      assetNumber: '7450-001-0001/2566',
       name: 'วิทยุสื่อสารมือถือ Motorola GP328 Plus VHF 5W',
       serialNumber: 'MOTO-89213847',
       price: 14500.0,
       acquisitionDate: new Date('2023-08-12T00:00:00.000Z'),
       acquisitionMethod: 'วิธีเฉพาะเจาะจง',
-      documentRef: 'บก.0084/2566 ลว. 12 ส.ค. 66',
+      documentRef: 'บก.0084/2566 ลว. 12 ส.ค. 2566',
+      disbursementProof: 'ใบสำคัญจ่ายที่ 38/2566',
+      changeDetails: 'ส่งซ่อมภาครับ-ส่ง และเปลี่ยนแบตเตอรี่',
+      changeDocumentRef: 'ใบสั่งซ่อมที่ 15/2567 ลว. 8 ม.ค. 2567',
+      custodian: 'นายอนุชา แสงทอง',
       status: 'REPAIRING',
-      remarks: 'ส่งตรวจเช็คภาครับ-ส่ง และเปลี่ยนแบตเตอรี่',
-      categoryId: commCat.id,
+      remarks: 'อยู่ระหว่างตรวจเช็คภาครับ-ส่ง',
+      categoryId: radioCat.id,
       equipmentTypeId: radioType.id,
       locationId: genLoc.id,
     },
     {
-      assetNumber: '7440-001-0003/2564',
+      assetNumber: '7470-001-0003/2564',
       name: 'เครื่องคอมพิวเตอร์ตั้งโต๊ะ Acer Veriton Core i5 Gen 10/8GB',
       serialNumber: 'ACER-VT998124',
       price: 21000.0,
       acquisitionDate: new Date('2021-05-18T00:00:00.000Z'),
       acquisitionMethod: 'ตกลงราคา',
-      documentRef: 'สัญญาเลขที่ 08/2564 ลว. 18 พ.ค. 64',
+      documentRef: 'สัญญาเลขที่ 08/2564 ลว. 18 พ.ค. 2564',
+      disbursementProof: 'ใบสำคัญจ่ายที่ 31/2564',
+      changeDetails: 'ชำรุดเมนบอร์ดเสียหาย ซ่อมไม่คุ้มค่า จำหน่ายตามระเบียบพัสดุ',
+      changeDocumentRef: 'คำสั่งกรมประชาสัมพันธ์ที่ 123/2567',
+      custodian: 'นายวิชัย มั่นคง',
       status: 'DISPOSED',
-      remarks: 'ชำรุดเมนบอร์ดเสียหาย ซ่อมไม่คุ้มค่า จำหน่ายตามระเบียบพัสดุ',
+      remarks: 'รอขายทอดตลาดตามระเบียบ',
       categoryId: compCat.id,
       equipmentTypeId: pcType.id,
       locationId: genLoc.id,
     },
   ];
 
+  // ลบเลขครุภัณฑ์ชุดเดิม (ก่อน remap เลขให้ตรงรหัสประเภท)
+  const legacyAssetNumbers = [
+    '7440-001-0001/2567',
+    '7440-001-0002/2567',
+    '7440-002-0001/2567',
+    '7450-001-0001/2566',
+    '7460-001-0001/2566',
+    '7440-001-0003/2564',
+  ];
+  const finalAssetNumbers = assetsData.map((asset) => asset.assetNumber);
+  const obsoleteAssetNumbers = legacyAssetNumbers.filter(
+    (assetNumber) => !finalAssetNumbers.includes(assetNumber)
+  );
+
+  if (obsoleteAssetNumbers.length > 0) {
+    await prisma.asset.deleteMany({
+      where: { assetNumber: { in: obsoleteAssetNumbers } },
+    });
+  }
+
   for (const asset of assetsData) {
     await prisma.asset.upsert({
       where: { assetNumber: asset.assetNumber },
-      update: {},
+      update: asset,
       create: asset,
     });
   }

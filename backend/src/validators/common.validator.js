@@ -57,6 +57,24 @@ const namedEntityValidator = [
 ];
 
 /**
+ * Validate Location entity (name required, agency optional)
+ */
+const locationValidator = [
+  body('name')
+    .trim()
+    .notEmpty()
+    .withMessage('Name is required')
+    .isLength({ min: 1, max: 255 })
+    .withMessage('Name must be between 1 and 255 characters'),
+  body('agency')
+    .optional({ nullable: true })
+    .trim()
+    .isLength({ max: 255 })
+    .withMessage('Agency cannot exceed 255 characters'),
+  validate,
+];
+
+/**
  * Validate Category entity (code optional, name required)
  */
 const categoryValidator = [
@@ -79,5 +97,6 @@ module.exports = {
   validateIdParam,
   paginationQueryValidator,
   namedEntityValidator,
+  locationValidator,
   categoryValidator,
 };

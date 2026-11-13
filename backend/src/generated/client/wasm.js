@@ -145,6 +145,7 @@ exports.Prisma.EquipmentTypeScalarFieldEnum = {
 exports.Prisma.LocationScalarFieldEnum = {
   id: 'id',
   name: 'name',
+  agency: 'agency',
   createdAt: 'createdAt'
 };
 
@@ -157,6 +158,10 @@ exports.Prisma.AssetScalarFieldEnum = {
   acquisitionDate: 'acquisitionDate',
   acquisitionMethod: 'acquisitionMethod',
   documentRef: 'documentRef',
+  disbursementProof: 'disbursementProof',
+  changeDetails: 'changeDetails',
+  changeDocumentRef: 'changeDocumentRef',
+  custodian: 'custodian',
   status: 'status',
   remarks: 'remarks',
   categoryId: 'categoryId',

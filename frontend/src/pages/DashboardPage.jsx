@@ -3,7 +3,12 @@ import { Link, useNavigate } from 'react-router-dom';
 import assetApi from '../api/assetApi';
 import StatusBadge from '../components/StatusBadge';
 import LoadingSpinner from '../components/LoadingSpinner';
-import { formatThaiDate, formatCurrency } from '../utils/thaiDate';
+import {
+  formatThaiDate,
+  formatCurrency,
+  getFiscalYearOptions,
+  getCurrentFiscalYear,
+} from '../utils/thaiDate';
 import {
   IoCubeOutline,
   IoCheckmarkCircleOutline,
@@ -14,14 +19,21 @@ import {
   IoQrCodeOutline,
   IoDocumentTextOutline,
   IoLayersOutline,
+  IoCashOutline,
 } from 'react-icons/io5';
 
 export const DashboardPage = () => {
+  const fiscalYears = getFiscalYearOptions(5);
+  const currentFiscalYear = getCurrentFiscalYear();
+
+  // ค่าเริ่มต้น "ทั้งหมด" ตามข้อกำหนด (ไม่ผูกกับปีปัจจุบัน)
+  const [fiscalYear, setFiscalYear] = useState('');
   const [stats, setStats] = useState({
     total: 0,
     active: 0,
     repairing: 0,
     disposed: 0,
+    totalValue: 0,
   });
   const [recentAssets, setRecentAssets] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -33,10 +45,12 @@ export const DashboardPage = () => {
       try {
         setIsLoading(true);
 
-        // Fetch stats & recent assets in parallel
+        const fyParam = fiscalYear || undefined;
+
+        // Fetch stats & recent assets in parallel (กรองตามปีงบประมาณ)
         const [statsRes, recentRes] = await Promise.allSettled([
-          assetApi.getAssetStats(),
-          assetApi.getRecentAssets(10),
+          assetApi.getAssetStats({ fiscalYear: fyParam }),
+          assetApi.getRecentAssets(10, { fiscalYear: fyParam }),
         ]);
 
         if (statsRes.status === 'fulfilled' && statsRes.value) {
@@ -46,6 +60,7 @@ export const DashboardPage = () => {
             active: s.active || 0,
             repairing: s.repairing || 0,
             disposed: s.disposed || 0,
+            totalValue: Number(s.totalValue || 0),
           });
         }
 
@@ -63,7 +78,7 @@ export const DashboardPage = () => {
     };
 
     fetchDashboardData();
-  }, []);
+  }, [fiscalYear]);
 
   const statCards = [
     {
@@ -106,6 +121,17 @@ export const DashboardPage = () => {
       lightBg: 'bg-rose-50 text-rose-600',
       border: 'border-rose-100',
     },
+    {
+      title: 'มูลค่ารวมทั้งหมด',
+      value: stats.totalValue,
+      unit: 'บาท',
+      icon: IoCashOutline,
+      color: 'indigo',
+      bgGradient: 'from-indigo-500 to-violet-600',
+      lightBg: 'bg-indigo-50 text-indigo-600',
+      border: 'border-indigo-100',
+      isCurrency: true,
+    },
   ];
 
   return (
@@ -146,6 +172,49 @@ export const DashboardPage = () => {
               ออกรายงาน Excel
             </button>
           </div>
+
+          {/* Fiscal Year Selector (ค่าเริ่มต้น = ทั้งหมด) */}
+          <div className="mt-5 flex flex-wrap items-center gap-2">
+            <label
+              htmlFor="dashboard-fiscal-year"
+              className="text-xs font-semibold text-blue-100"
+            >
+              ปีงบประมาณ (พ.ศ.)
+            </label>
+            <select
+              id="dashboard-fiscal-year"
+              value={fiscalYear}
+              onChange={(e) => setFiscalYear(e.target.value)}
+              className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white/95 text-slate-800 border border-white/40 focus:outline-none focus:ring-2 focus:ring-white/70"
+            >
+              <option value="">ทั้งหมด</option>
+              {fiscalYears.map((yr) => (
+                <option key={yr} value={yr}>
+                  ปีงบประมาณ {yr}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={() => setFiscalYear(String(currentFiscalYear))}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors border ${
+                String(currentFiscalYear) === fiscalYear
+                  ? 'bg-white text-blue-700 border-white'
+                  : 'bg-blue-500/30 text-white border-white/20 hover:bg-blue-500/40'
+              }`}
+            >
+              ปีปัจจุบัน ({currentFiscalYear})
+            </button>
+            {fiscalYear && (
+              <button
+                type="button"
+                onClick={() => setFiscalYear('')}
+                className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-500/30 text-white border border-white/20 hover:bg-blue-500/40 transition-colors"
+              >
+                ล้างตัวกรอง
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Decorative circle */}
@@ -154,7 +223,7 @@ export const DashboardPage = () => {
       </div>
 
       {/* Stats Cards Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 sm:gap-6">
         {statCards.map((card, idx) => {
           const Icon = card.icon;
           return (
@@ -171,8 +240,12 @@ export const DashboardPage = () => {
                 </div>
               </div>
               <div className="mt-3 flex items-baseline gap-2">
-                <span className="text-3xl font-extrabold text-slate-900">
-                  {isLoading ? '...' : card.value.toLocaleString()}
+                <span className="text-2xl xl:text-3xl font-extrabold text-slate-900">
+                  {isLoading
+                    ? '...'
+                    : card.isCurrency
+                      ? formatCurrency(card.value, false)
+                      : card.value.toLocaleString()}
                 </span>
                 <span className="text-xs font-medium text-slate-400">{card.unit}</span>
               </div>
@@ -227,10 +300,12 @@ export const DashboardPage = () => {
                 <tr>
                   <th className="px-6 py-3.5 font-semibold">เลขครุภัณฑ์</th>
                   <th className="px-6 py-3.5 font-semibold">ชื่อ/รายการ</th>
-                  <th className="px-6 py-3.5 font-semibold">ประเภท</th>
-                  <th className="px-6 py-3.5 font-semibold">สถานที่</th>
+                  <th className="px-6 py-3.5 font-semibold">ประเภท / ชนิด</th>
+                  <th className="px-6 py-3.5 font-semibold">ใช้ประจำที่</th>
                   <th className="px-6 py-3.5 font-semibold">ราคา</th>
                   <th className="px-6 py-3.5 font-semibold">วันที่ได้มา</th>
+                  <th className="px-6 py-3.5 font-semibold">เลขที่เอกสาร</th>
+                  <th className="px-6 py-3.5 font-semibold">ผู้ใช้ครุภัณฑ์</th>
                   <th className="px-6 py-3.5 font-semibold text-center">สถานะ</th>
                 </tr>
               </thead>
@@ -251,8 +326,15 @@ export const DashboardPage = () => {
                         </div>
                       )}
                     </td>
-                    <td className="px-6 py-4 text-slate-600 whitespace-nowrap">
-                      {asset.category?.name || asset.categoryName || '-'}
+                    <td className="px-6 py-4 text-slate-600 text-xs">
+                      <div className="font-medium text-slate-700">
+                        {asset.category?.code
+                          ? `[${asset.category.code}] ${asset.category.name}`
+                          : asset.category?.name || asset.categoryName || '-'}
+                      </div>
+                      <div className="text-slate-400">
+                        {asset.equipmentType?.name || asset.equipmentTypeName || '-'}
+                      </div>
                     </td>
                     <td className="px-6 py-4 text-slate-600 whitespace-nowrap">
                       {asset.location?.name || asset.locationName || '-'}
@@ -262,6 +344,12 @@ export const DashboardPage = () => {
                     </td>
                     <td className="px-6 py-4 text-slate-500 whitespace-nowrap text-xs">
                       {formatThaiDate(asset.acquisitionDate)}
+                    </td>
+                    <td className="px-6 py-4 text-slate-600 text-xs max-w-[180px]">
+                      {asset.documentRef || '-'}
+                    </td>
+                    <td className="px-6 py-4 text-slate-600 text-xs whitespace-nowrap">
+                      {asset.custodian || '-'}
                     </td>
                     <td className="px-6 py-4 text-center whitespace-nowrap">
                       <StatusBadge status={asset.status} />

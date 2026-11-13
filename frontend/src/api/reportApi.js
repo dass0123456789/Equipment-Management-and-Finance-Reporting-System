@@ -2,42 +2,22 @@ import apiClient from './axios';
 
 export const reportApi = {
   /**
-   * Preview report data in table
+   * Preview report data in table (12 columns matching the exported form)
    */
   getReportPreview: async (params = {}) => {
-    try {
-      const response = await apiClient.get('/reports/preview', { params });
-      return response.data;
-    } catch {
-      // Fallback: fetch assets with the same filters
-      const response = await apiClient.get('/assets', {
-        params: {
-          ...params,
-          limit: 50,
-        },
-      });
-      return response.data;
-    }
+    const response = await apiClient.get('/reports/preview', { params });
+    return response.data;
   },
 
   /**
-   * Export Excel or CSV file
+   * Export the official .xlsx report
    */
   exportReport: async (params = {}) => {
-    // Attempt GET first
-    try {
-      const response = await apiClient.get('/reports/export', {
-        params,
-        responseType: 'blob',
-      });
-      return response;
-    } catch {
-      // If GET failed, try POST
-      const postRes = await apiClient.post('/reports/export', params, {
-        responseType: 'blob',
-      });
-      return postRes;
-    }
+    const response = await apiClient.get('/reports/export-excel', {
+      params,
+      responseType: 'blob',
+    });
+    return response;
   },
 
   /**
@@ -59,4 +39,3 @@ export const reportApi = {
 };
 
 export default reportApi;
-

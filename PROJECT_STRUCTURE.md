@@ -38,6 +38,9 @@ project/
 │   │   ├── dev.db                  # SQLite database file (dev only, ห้าม commit)
 │   │   └── migrations/             # Database migration files
 │   │
+│   ├── templates/                   # ไฟล์ต้นแบบ Excel ราชการ
+│   │   └── asset-register-template.xlsx  # แบบทะเบียนครุภัณฑ์ สบร. (ต้นแบบจริงจากกองคลัง)
+│   │
 │   └── src/
 │       ├── server.js               # Entry point — เริ่มต้น Express server
 │       ├── app.js                  # Express app setup (middleware, routes, error handler)
@@ -59,7 +62,7 @@ project/
 │       │   ├── location.routes.js  # CRUD /api/locations
 │       │   ├── user.routes.js      # CRUD /api/users (ADMIN only)
 │       │   ├── qrcode.routes.js    # GET /api/qrcode/:assetNumber
-│       │   └── report.routes.js    # GET /api/reports/export-excel
+│       │   └── report.routes.js    # GET /api/reports/preview, /api/reports/export-excel
 │       │
 │       ├── controllers/
 │       │   ├── auth.controller.js         # จัดการ Login/Register/Profile
@@ -69,7 +72,7 @@ project/
 │       │   ├── location.controller.js     # จัดการสถานที่/หน่วยงาน
 │       │   ├── user.controller.js         # จัดการผู้ใช้งาน
 │       │   ├── qrcode.controller.js       # สร้าง QR Code สำหรับครุภัณฑ์
-│       │   └── report.controller.js       # Export รายงาน Excel ตามฟอร์มกองคลัง
+│       │   └── report.controller.js       # Preview 12 คอลัมน์ + Export .xlsx (บังคับปี/ประเภท/หน่วยงาน)
 │       │
 │       ├── services/
 │       │   ├── asset.service.js           # Business logic — ค้นหา/กรอง/CRUD ครุภัณฑ์
@@ -78,7 +81,7 @@ project/
 │       │   ├── location.service.js        # Business logic — จัดการสถานที่
 │       │   ├── user.service.js            # Business logic — Auth, Hash password, JWT
 │       │   ├── qrcode.service.js          # สร้าง QR Code (base64 / PNG buffer)
-│       │   └── report.service.js          # สร้างไฟล์ Excel ด้วย exceljs ตามรูปแบบกองคลัง
+│       │   └── report.service.js          # Export Excel จากไฟล์ต้นแบบ (แบบทะเบียนครุภัณฑ์ สบร.) — fit-to-page A4, 17 แถว/หน้า, ปก+หน้าฟอร์ม
 │       │
 │       ├── validators/
 │       │   ├── common.validator.js        # Validation helpers (UUID, pagination)
@@ -87,6 +90,7 @@ project/
 │       │
 │       ├── utils/
 │       │   ├── prisma.js                  # Prisma Client singleton instance
+│       │   ├── fiscalYear.js              # คำนวณปีงบประมาณไทย (ต.ค.–ก.ย.) + filter วันที่
 │       │   └── apiResponse.js             # Standardized API response helpers
 │       │
 │       └── generated/
@@ -141,7 +145,7 @@ project/
         │
         └── pages/                  # ── Application Pages ──
             ├── LoginPage.jsx                  # หน้าเข้าสู่ระบบ
-            ├── DashboardPage.jsx              # แดชบอร์ด — สถิติ + รายการล่าสุด
+            ├── DashboardPage.jsx              # แดชบอร์ด — 5 การ์ดสถิติ + ตัวกรองปีงบประมาณ + รายการล่าสุด
             │
             ├── assets/
             │   ├── AssetListPage.jsx          # รายการครุภัณฑ์ — ค้นหา, กรอง, CRUD
@@ -192,7 +196,7 @@ project/
 | `src/api/` | Axios API layer — แต่ละไฟล์แมป 1:1 กับ backend resource, JWT auto-attach |
 | `src/context/` | React Context — Global auth state (token, user info, role) |
 | `src/hooks/` | Custom hooks — `useAuth()` สำหรับเข้าถึง auth state |
-| `src/utils/` | Utility functions — แปลงวันที่เป็น พ.ศ., format เงินบาท |
+| `src/utils/` | Utility functions — แปลงวันที่เป็น พ.ศ., format เงินบาท, ตัวเลือกปีงบประมาณ |
 | `src/layouts/` | Page layouts — MainLayout (Sidebar+Topbar), AuthLayout (Login card) |
 | `src/components/` | Reusable UI components — Modal, Pagination, StatusBadge, SearchInput ฯลฯ |
 | `src/pages/` | Application pages — แต่ละ feature อยู่ในโฟลเดอร์แยก |

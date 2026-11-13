@@ -23,7 +23,7 @@ export const LocationListPage = () => {
   // Modal states
   const [modalOpen, setModalOpen] = useState(false);
   const [editingLocation, setEditingLocation] = useState(null);
-  const [formData, setFormData] = useState({ name: '', building: '', floor: '', description: '' });
+  const [formData, setFormData] = useState({ name: '', agency: '' });
   const [submitting, setSubmitting] = useState(false);
 
   // Delete dialog states
@@ -50,7 +50,7 @@ export const LocationListPage = () => {
 
   const handleOpenAdd = () => {
     setEditingLocation(null);
-    setFormData({ name: '', building: '', floor: '', description: '' });
+    setFormData({ name: '', agency: '' });
     setModalOpen(true);
   };
 
@@ -58,9 +58,7 @@ export const LocationListPage = () => {
     setEditingLocation(loc);
     setFormData({
       name: loc.name || '',
-      building: loc.building || '',
-      floor: loc.floor || '',
-      description: loc.description || '',
+      agency: loc.agency || '',
     });
     setModalOpen(true);
   };
@@ -113,8 +111,7 @@ export const LocationListPage = () => {
     const q = search.toLowerCase();
     return (
       (loc.name && loc.name.toLowerCase().includes(q)) ||
-      (loc.building && loc.building.toLowerCase().includes(q)) ||
-      (loc.description && loc.description.toLowerCase().includes(q))
+      (loc.agency && loc.agency.toLowerCase().includes(q))
     );
   });
 
@@ -127,7 +124,7 @@ export const LocationListPage = () => {
             สถานที่และหน่วยงาน (Locations)
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            จัดการสถานที่จัดเก็บครุภัณฑ์ ห้องทำงาน อาคาร หรือหน่วยงานภายในกรมประชาสัมพันธ์
+            จัดการสถานที่ใช้งานครุภัณฑ์ (ใช้ประจำที่) และหน่วยงานต้นสังกัดภายในกรมประชาสัมพันธ์
           </p>
         </div>
 
@@ -146,7 +143,7 @@ export const LocationListPage = () => {
         <SearchInput
           value={search}
           onChange={setSearch}
-          placeholder="ค้นหาชื่อสถานที่ อาคาร หรือหน่วยงาน..."
+          placeholder="ค้นหาชื่อสถานที่ หรือหน่วยงานต้นสังกัด..."
         />
       </div>
 
@@ -172,10 +169,8 @@ export const LocationListPage = () => {
               <thead className="bg-slate-50/80 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
                 <tr>
                   <th className="px-5 py-3.5 font-semibold text-center w-16">ลำดับ</th>
-                  <th className="px-6 py-3.5 font-semibold">ชื่อสถานที่ / ห้อง / หน่วยงาน</th>
-                  <th className="px-6 py-3.5 font-semibold">อาคาร</th>
-                  <th className="px-6 py-3.5 font-semibold">ชั้น</th>
-                  <th className="px-6 py-3.5 font-semibold">รายละเอียด</th>
+                  <th className="px-6 py-3.5 font-semibold">ใช้ประจำที่ / ชื่อสถานที่</th>
+                  <th className="px-6 py-3.5 font-semibold">หน่วยงานต้นสังกัด (Agency)</th>
                   <th className="px-6 py-3.5 font-semibold text-center w-28">การดำเนินการ</th>
                 </tr>
               </thead>
@@ -189,13 +184,7 @@ export const LocationListPage = () => {
                       {loc.name}
                     </td>
                     <td className="px-6 py-4 text-slate-600 text-xs">
-                      {loc.building || '-'}
-                    </td>
-                    <td className="px-6 py-4 text-slate-600 text-xs">
-                      {loc.floor || '-'}
-                    </td>
-                    <td className="px-6 py-4 text-slate-500 text-xs">
-                      {loc.description || '-'}
+                      {loc.agency || '-'}
                     </td>
                     <td className="px-6 py-4 text-center whitespace-nowrap">
                       <div className="flex items-center justify-center gap-1.5">
@@ -240,56 +229,32 @@ export const LocationListPage = () => {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              ชื่อสถานที่ / ห้อง / หน่วยงาน <span className="text-rose-500">*</span>
+              ใช้ประจำที่ / ชื่อสถานที่ <span className="text-rose-500">*</span>
             </label>
             <input
               type="text"
               required
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              placeholder="เช่น ห้องปฏิบัติการคอมพิวเตอร์ 1, กองคลัง"
+              placeholder="เช่น กลุ่มงานเทคโนโลยีสารสนเทศ, ห้องปฏิบัติการคอมพิวเตอร์ 1"
               className="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                อาคาร
-              </label>
-              <input
-                type="text"
-                value={formData.building}
-                onChange={(e) => setFormData({ ...formData, building: e.target.value })}
-                placeholder="เช่น อาคาร 1"
-                className="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                ชั้น
-              </label>
-              <input
-                type="text"
-                value={formData.floor}
-                onChange={(e) => setFormData({ ...formData, floor: e.target.value })}
-                placeholder="เช่น ชั้น 3"
-                className="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
-          </div>
-
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              รายละเอียดเพิ่มเติม
+              หน่วยงานต้นสังกัด (Agency)
             </label>
-            <textarea
-              rows={3}
-              value={formData.description}
-              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              placeholder="ระบุรายละเอียดการเข้าถึง หรือผู้รับผิดชอบห้อง..."
-              className="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+            <input
+              type="text"
+              value={formData.agency}
+              onChange={(e) => setFormData({ ...formData, agency: e.target.value })}
+              placeholder="เช่น กองวิศวกรรมและเทคโนโลยีการกระจายเสียง"
+              className="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
+            <p className="mt-1 text-[11px] text-slate-400">
+              ใช้แสดงในหัวรายงานช่อง (1) หน่วยงาน ของแบบทะเบียนครุภัณฑ์
+            </p>
           </div>
 
           <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">

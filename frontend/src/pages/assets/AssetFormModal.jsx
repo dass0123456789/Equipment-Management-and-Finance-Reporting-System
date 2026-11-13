@@ -21,7 +21,11 @@ export const AssetFormModal = ({
     price: '',
     acquisitionDate: new Date().toISOString().split('T')[0],
     acquisitionMethod: '',
-    documentReference: '',
+    documentRef: '',
+    disbursementProof: '',
+    changeDetails: '',
+    changeDocumentRef: '',
+    custodian: '',
     categoryId: '',
     equipmentTypeId: '',
     locationId: '',
@@ -89,7 +93,11 @@ export const AssetFormModal = ({
           ? new Date(initialData.acquisitionDate).toISOString().split('T')[0]
           : new Date().toISOString().split('T')[0],
         acquisitionMethod: initialData.acquisitionMethod || '',
-        documentReference: initialData.documentReference || '',
+        documentRef: initialData.documentRef || '',
+        disbursementProof: initialData.disbursementProof || '',
+        changeDetails: initialData.changeDetails || '',
+        changeDocumentRef: initialData.changeDocumentRef || '',
+        custodian: initialData.custodian || '',
         categoryId: initialData.categoryId || initialData.category?.id || '',
         equipmentTypeId: initialData.equipmentTypeId || initialData.equipmentType?.id || '',
         locationId: initialData.locationId || initialData.location?.id || '',
@@ -104,7 +112,11 @@ export const AssetFormModal = ({
         price: '',
         acquisitionDate: new Date().toISOString().split('T')[0],
         acquisitionMethod: '',
-        documentReference: '',
+        documentRef: '',
+        disbursementProof: '',
+        changeDetails: '',
+        changeDocumentRef: '',
+        custodian: '',
         categoryId: '',
         equipmentTypeId: '',
         locationId: '',
@@ -133,13 +145,25 @@ export const AssetFormModal = ({
       toast.error('กรุณาระบุชื่อ/รายการครุภัณฑ์');
       return;
     }
+    if (!formData.categoryId) {
+      toast.error('กรุณาเลือกประเภทครุภัณฑ์');
+      return;
+    }
+    if (!formData.equipmentTypeId) {
+      toast.error('กรุณาเลือกชนิดครุภัณฑ์');
+      return;
+    }
+    if (!formData.locationId) {
+      toast.error('กรุณาเลือกสถานที่/หน่วยงาน');
+      return;
+    }
 
     const payload = {
       ...formData,
-      price: formData.price === '' ? 0 : Number(formData.price),
-      categoryId: formData.categoryId ? Number(formData.categoryId) : null,
-      equipmentTypeId: formData.equipmentTypeId ? Number(formData.equipmentTypeId) : null,
-      locationId: formData.locationId ? Number(formData.locationId) : null,
+      price: formData.price === '' ? null : Number(formData.price),
+      categoryId: formData.categoryId,
+      equipmentTypeId: formData.equipmentTypeId,
+      locationId: formData.locationId,
     };
 
     onSubmit(payload);
@@ -150,15 +174,15 @@ export const AssetFormModal = ({
       isOpen={isOpen}
       onClose={onClose}
       title={isEdit ? 'แก้ไขข้อมูลครุภัณฑ์' : 'เพิ่มครุภัณฑ์ใหม่'}
-      subtitle={isEdit ? `เลขครุภัณฑ์: ${initialData?.assetNumber}` : 'กรอกข้อมูลรายละเอียดครุภัณฑ์ให้ครบถ้วน'}
-      maxWidth="max-w-3xl"
+      subtitle={isEdit ? `เลขครุภัณฑ์: ${initialData?.assetNumber}` : 'กรอกข้อมูลรายละเอียดตามแบบทะเบียนครุภัณฑ์ กรมประชาสัมพันธ์'}
+      maxWidth="max-w-4xl"
     >
       <form onSubmit={handleSubmit} className="space-y-5">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* Asset Number */}
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              เลขครุภัณฑ์ <span className="text-rose-500">*</span>
+              เลขที่หรือรหัสครุภัณฑ์ (4) <span className="text-rose-500">*</span>
             </label>
             <input
               type="text"
@@ -166,15 +190,15 @@ export const AssetFormModal = ({
               required
               value={formData.assetNumber}
               onChange={handleChange}
-              placeholder="เช่น 7440-001-0001/67"
+              placeholder="เช่น 7440-001-0001/67 หรือ 12060300 100000027354"
               className="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 font-mono"
             />
           </div>
 
-          {/* Name */}
+          {/* Name / Spec */}
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              ชื่อ / รายการครุภัณฑ์ <span className="text-rose-500">*</span>
+              ชื่อ/รายการ (ยี่ห้อ ชนิด แบบ ขนาดและลักษณะ) (4) <span className="text-rose-500">*</span>
             </label>
             <input
               type="text"
@@ -182,7 +206,7 @@ export const AssetFormModal = ({
               required
               value={formData.name}
               onChange={handleChange}
-              placeholder="เช่น เครื่องคอมพิวเตอร์ประมวลผลระดับสูง"
+              placeholder="เช่น เครื่องส่งวิทยุกระจายเสียงระบบ เอฟ.เอ็ม. ยี่ห้อ Nautel รุ่น NV10LT"
               className="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
             />
           </div>
@@ -190,14 +214,14 @@ export const AssetFormModal = ({
           {/* Serial Number */}
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              หมายเลขประจำเครื่อง (Serial Number)
+              หมายเลขและทะเบียน (S/N) (4)
             </label>
             <input
               type="text"
               name="serialNumber"
               value={formData.serialNumber}
               onChange={handleChange}
-              placeholder="เช่น SN-84920492"
+              placeholder="เช่น S/N : H0286 หรือ 3-712397"
               className="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 font-mono"
             />
           </div>
@@ -205,7 +229,7 @@ export const AssetFormModal = ({
           {/* Price */}
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              ราคา (บาท)
+              ราคาต่อหน่วย (บาท) (4)
             </label>
             <input
               type="number"
@@ -222,7 +246,7 @@ export const AssetFormModal = ({
           {/* Acquisition Date */}
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              วันที่ได้มา <span className="text-rose-500">*</span>
+              วัน เดือน ปี ที่ได้มา (4) <span className="text-rose-500">*</span>
             </label>
             <input
               type="date"
@@ -237,14 +261,14 @@ export const AssetFormModal = ({
           {/* Acquisition Method */}
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              วิธีการได้มา
+              วิธีการได้มา (4)
             </label>
             <input
               type="text"
               name="acquisitionMethod"
               value={formData.acquisitionMethod}
               onChange={handleChange}
-              placeholder="เช่น ตกลงราคา, ประกวดราคา, ได้รับบริจาค"
+              placeholder="เช่น ตกลงราคา, ประกวดราคา, วิธีพิเศษ, ได้รับบริจาค"
               className="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
             />
           </div>
@@ -252,14 +276,74 @@ export const AssetFormModal = ({
           {/* Document Reference */}
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              หลักฐานเอกสาร (สัญญา / ใบตรวจรับ)
+              เลขที่เอกสาร (ที่ได้มา / สัญญาซื้อขาย) (4)
             </label>
             <input
               type="text"
-              name="documentReference"
-              value={formData.documentReference}
+              name="documentRef"
+              value={formData.documentRef}
               onChange={handleChange}
-              placeholder="เช่น สัญญาซื้อขายเลขที่ 12/2567"
+              placeholder="เช่น สัญญาซื้อขาย 636/58/2558 ลว.29 ก.ค.2558"
+              className="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            />
+          </div>
+
+          {/* Disbursement Proof */}
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              หลักฐานการจ่าย (เช็ค / ใบสำคัญจ่าย) (6)
+            </label>
+            <input
+              type="text"
+              name="disbursementProof"
+              value={formData.disbursementProof}
+              onChange={handleChange}
+              placeholder="เช่น ใบสั่งซื้อที่ ชท. 50/2536 หรือ -"
+              className="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            />
+          </div>
+
+          {/* Change Details */}
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              รายการเปลี่ยนแปลง (โอน / ส่งซ่อม / ชำรุด) (7)
+            </label>
+            <input
+              type="text"
+              name="changeDetails"
+              value={formData.changeDetails}
+              onChange={handleChange}
+              placeholder="เช่น ชำรุด, โอนไปสถานีฯ, หรือ -"
+              className="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            />
+          </div>
+
+          {/* Change Document Ref */}
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              เลขที่เอกสาร (การเปลี่ยนแปลง) (8)
+            </label>
+            <input
+              type="text"
+              name="changeDocumentRef"
+              value={formData.changeDocumentRef}
+              onChange={handleChange}
+              placeholder="เช่น คำสั่งเลขที่... หรือ -"
+              className="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            />
+          </div>
+
+          {/* Custodian */}
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              ผู้ใช้ครุภัณฑ์ / ผู้รับผิดชอบ (10)
+            </label>
+            <input
+              type="text"
+              name="custodian"
+              value={formData.custodian}
+              onChange={handleChange}
+              placeholder="เช่น นายช่างเทคนิคประจำห้องส่ง"
               className="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
             />
           </div>
@@ -285,10 +369,11 @@ export const AssetFormModal = ({
           {/* Category */}
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              ประเภทครุภัณฑ์
+              ประเภท (2) <span className="text-rose-500">*</span>
             </label>
             <select
               name="categoryId"
+              required
               value={formData.categoryId}
               onChange={handleChange}
               disabled={loadingDropdowns}
@@ -306,10 +391,11 @@ export const AssetFormModal = ({
           {/* Equipment Type */}
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              ชนิดครุภัณฑ์
+              ชื่อหรือชนิดครุภัณฑ์ (3) <span className="text-rose-500">*</span>
             </label>
             <select
               name="equipmentTypeId"
+              required
               value={formData.equipmentTypeId}
               onChange={handleChange}
               disabled={loadingDropdowns}
@@ -327,10 +413,11 @@ export const AssetFormModal = ({
           {/* Location */}
           <div className="md:col-span-2">
             <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              สถานที่จัดเก็บ / หน่วยงานที่รับผิดชอบ
+              หน่วยงาน (1) / ใช้ประจำที่ (5) <span className="text-rose-500">*</span>
             </label>
             <select
               name="locationId"
+              required
               value={formData.locationId}
               onChange={handleChange}
               disabled={loadingDropdowns}
@@ -339,7 +426,7 @@ export const AssetFormModal = ({
               <option value="">-- เลือกสถานที่/หน่วยงาน --</option>
               {locations.map((loc) => (
                 <option key={loc.id} value={loc.id}>
-                  {loc.name} {loc.building ? `(${loc.building})` : ''}
+                  {loc.name} {loc.agency ? `(${loc.agency})` : ''}
                 </option>
               ))}
             </select>
@@ -348,14 +435,14 @@ export const AssetFormModal = ({
           {/* Remarks */}
           <div className="md:col-span-2">
             <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              หมายเหตุเพิ่มเติม
+              หมายเหตุ (9)
             </label>
             <textarea
               name="remarks"
-              rows={3}
+              rows={2}
               value={formData.remarks}
               onChange={handleChange}
-              placeholder="ระบุรายละเอียดเพิ่มเติม หรือหมายเหตุสภาพครุภัณฑ์..."
+              placeholder="ระบุหมายเหตุเพิ่มเติม เช่น สภาพการใช้งาน, ประวัติชำรุด ฯลฯ"
               className="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none"
             />
           </div>
@@ -388,4 +475,3 @@ export const AssetFormModal = ({
 };
 
 export default AssetFormModal;
-

@@ -31,22 +31,25 @@ class LocationService {
     return location;
   }
 
-  async create({ name }) {
+  async create({ name, agency }) {
     return prisma.location.create({
       data: {
         name: name.trim(),
+        agency: agency ? agency.trim() : null,
       },
     });
   }
 
-  async update(id, { name }) {
+  async update(id, { name, agency }) {
     await this.getById(id);
+
+    const data = {};
+    if (name !== undefined) data.name = name.trim();
+    if (agency !== undefined) data.agency = agency ? agency.trim() : null;
 
     return prisma.location.update({
       where: { id },
-      data: {
-        name: name.trim(),
-      },
+      data,
     });
   }
 

@@ -20,42 +20,47 @@ model User {
 
 model Category {
   id        String   @id @default(uuid())
-  code      String?
-  name      String
+  code      String? // รหัสประเภทครุภัณฑ์ เช่น 7440, 7450
+  name      String // ชื่อประเภทครุภัณฑ์ เช่น ครุภัณฑ์สำนักงาน, ครุภัณฑ์ไฟฟ้าและวิทยุ
   assets    Asset[]
   createdAt DateTime @default(now())
 }
 
 model EquipmentType {
   id        String   @id @default(uuid())
-  name      String
+  name      String // ชื่อหรือชนิดครุภัณฑ์ เช่น เครื่องส่งวิทยุฯ, ปั๊มลม, เครื่องคอมพิวเตอร์
   assets    Asset[]
   createdAt DateTime @default(now())
 }
 
 model Location {
   id        String   @id @default(uuid())
-  name      String
+  name      String // ใช้ประจำที่ / สถานที่ เช่น ฝบพ./สบพ, สถานีวิทยุ อส. พระราชวังดุสิต
+  agency    String? // หน่วยงานต้นสังกัด เช่น สำนักส่งเสริมและพัฒนางานเทคนิค
   assets    Asset[]
   createdAt DateTime @default(now())
 }
 
 model Asset {
   id                String        @id @default(uuid())
-  assetNumber       String        @unique
-  name              String
-  serialNumber      String?
-  price             Decimal?
-  acquisitionDate   DateTime?
-  acquisitionMethod String?
-  documentRef       String?
-  status            String        @default("ACTIVE")
-  remarks           String?
-  categoryId        String
+  assetNumber       String        @unique // คอลัมน์ 2: เลขที่หรือรหัสครุภัณฑ์
+  name              String // คอลัมน์ 3: ยี่ห้อ ชนิด แบบ ขนาดและลักษณะ
+  serialNumber      String? // คอลัมน์ 4: หมายเลขและทะเบียน (S/N)
+  price             Decimal? // คอลัมน์ 5: ราคาต่อหน่วย (บาท)
+  acquisitionDate   DateTime? // คอลัมน์ 1: วัน เดือน ปี ที่ได้มา
+  acquisitionMethod String? // คอลัมน์ 6: วิธีการได้มา (ตกลงราคา, ประกวดราคา, บริจาค ฯลฯ)
+  documentRef       String? // คอลัมน์ 7: เลขที่เอกสาร (สัญญาซื้อขาย / ใบสั่งซื้อ ฯลฯ)
+  disbursementProof String? // คอลัมน์ 9: หลักฐานการจ่าย (เช็ค/ใบสำคัญจ่าย)
+  changeDetails     String? // คอลัมน์ 10: รายการเปลี่ยนแปลง (ประวัติโอน/ชำรุด/ส่งซ่อม ฯลฯ)
+  changeDocumentRef String? // คอลัมน์ 11: เลขที่เอกสารการเปลี่ยนแปลง
+  custodian         String? // คอลัมน์ 12: ผู้ใช้ครุภัณฑ์ / ผู้รับผิดชอบ
+  status            String        @default("ACTIVE") // สถานะ: ACTIVE (ใช้งานปกติ), REPAIRING (ส่งซ่อม), DISPOSED (จำหน่าย/ชำรุด)
+  remarks           String? // คอลัมน์ 12: หมายเหตุ
+  categoryId        String // ประเภท (2)
   category          Category      @relation(fields: [categoryId], references: [id])
-  equipmentTypeId   String
+  equipmentTypeId   String // ชื่อหรือชนิดครุภัณฑ์ (3)
   equipmentType     EquipmentType @relation(fields: [equipmentTypeId], references: [id])
-  locationId        String
+  locationId        String // หน่วยงาน (1) / ใช้ประจำที่ (5)
   location          Location      @relation(fields: [locationId], references: [id])
   createdAt         DateTime      @default(now())
   updatedAt         DateTime      @updatedAt

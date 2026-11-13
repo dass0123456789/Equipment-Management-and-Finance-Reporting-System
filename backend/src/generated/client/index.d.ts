@@ -4048,18 +4048,21 @@ export namespace Prisma {
   export type LocationMinAggregateOutputType = {
     id: string | null
     name: string | null
+    agency: string | null
     createdAt: Date | null
   }
 
   export type LocationMaxAggregateOutputType = {
     id: string | null
     name: string | null
+    agency: string | null
     createdAt: Date | null
   }
 
   export type LocationCountAggregateOutputType = {
     id: number
     name: number
+    agency: number
     createdAt: number
     _all: number
   }
@@ -4068,18 +4071,21 @@ export namespace Prisma {
   export type LocationMinAggregateInputType = {
     id?: true
     name?: true
+    agency?: true
     createdAt?: true
   }
 
   export type LocationMaxAggregateInputType = {
     id?: true
     name?: true
+    agency?: true
     createdAt?: true
   }
 
   export type LocationCountAggregateInputType = {
     id?: true
     name?: true
+    agency?: true
     createdAt?: true
     _all?: true
   }
@@ -4159,6 +4165,7 @@ export namespace Prisma {
   export type LocationGroupByOutputType = {
     id: string
     name: string
+    agency: string | null
     createdAt: Date
     _count: LocationCountAggregateOutputType | null
     _min: LocationMinAggregateOutputType | null
@@ -4182,6 +4189,7 @@ export namespace Prisma {
   export type LocationSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     name?: boolean
+    agency?: boolean
     createdAt?: boolean
     assets?: boolean | Location$assetsArgs<ExtArgs>
     _count?: boolean | LocationCountOutputTypeDefaultArgs<ExtArgs>
@@ -4190,12 +4198,14 @@ export namespace Prisma {
   export type LocationSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     name?: boolean
+    agency?: boolean
     createdAt?: boolean
   }, ExtArgs["result"]["location"]>
 
   export type LocationSelectScalar = {
     id?: boolean
     name?: boolean
+    agency?: boolean
     createdAt?: boolean
   }
 
@@ -4213,6 +4223,7 @@ export namespace Prisma {
     scalars: $Extensions.GetPayloadResult<{
       id: string
       name: string
+      agency: string | null
       createdAt: Date
     }, ExtArgs["result"]["location"]>
     composites: {}
@@ -4610,6 +4621,7 @@ export namespace Prisma {
   interface LocationFieldRefs {
     readonly id: FieldRef<"Location", 'String'>
     readonly name: FieldRef<"Location", 'String'>
+    readonly agency: FieldRef<"Location", 'String'>
     readonly createdAt: FieldRef<"Location", 'DateTime'>
   }
     
@@ -4986,6 +4998,10 @@ export namespace Prisma {
     acquisitionDate: Date | null
     acquisitionMethod: string | null
     documentRef: string | null
+    disbursementProof: string | null
+    changeDetails: string | null
+    changeDocumentRef: string | null
+    custodian: string | null
     status: string | null
     remarks: string | null
     categoryId: string | null
@@ -5004,6 +5020,10 @@ export namespace Prisma {
     acquisitionDate: Date | null
     acquisitionMethod: string | null
     documentRef: string | null
+    disbursementProof: string | null
+    changeDetails: string | null
+    changeDocumentRef: string | null
+    custodian: string | null
     status: string | null
     remarks: string | null
     categoryId: string | null
@@ -5022,6 +5042,10 @@ export namespace Prisma {
     acquisitionDate: number
     acquisitionMethod: number
     documentRef: number
+    disbursementProof: number
+    changeDetails: number
+    changeDocumentRef: number
+    custodian: number
     status: number
     remarks: number
     categoryId: number
@@ -5050,6 +5074,10 @@ export namespace Prisma {
     acquisitionDate?: true
     acquisitionMethod?: true
     documentRef?: true
+    disbursementProof?: true
+    changeDetails?: true
+    changeDocumentRef?: true
+    custodian?: true
     status?: true
     remarks?: true
     categoryId?: true
@@ -5068,6 +5096,10 @@ export namespace Prisma {
     acquisitionDate?: true
     acquisitionMethod?: true
     documentRef?: true
+    disbursementProof?: true
+    changeDetails?: true
+    changeDocumentRef?: true
+    custodian?: true
     status?: true
     remarks?: true
     categoryId?: true
@@ -5086,6 +5118,10 @@ export namespace Prisma {
     acquisitionDate?: true
     acquisitionMethod?: true
     documentRef?: true
+    disbursementProof?: true
+    changeDetails?: true
+    changeDocumentRef?: true
+    custodian?: true
     status?: true
     remarks?: true
     categoryId?: true
@@ -5191,6 +5227,10 @@ export namespace Prisma {
     acquisitionDate: Date | null
     acquisitionMethod: string | null
     documentRef: string | null
+    disbursementProof: string | null
+    changeDetails: string | null
+    changeDocumentRef: string | null
+    custodian: string | null
     status: string
     remarks: string | null
     categoryId: string
@@ -5228,6 +5268,10 @@ export namespace Prisma {
     acquisitionDate?: boolean
     acquisitionMethod?: boolean
     documentRef?: boolean
+    disbursementProof?: boolean
+    changeDetails?: boolean
+    changeDocumentRef?: boolean
+    custodian?: boolean
     status?: boolean
     remarks?: boolean
     categoryId?: boolean
@@ -5249,6 +5293,10 @@ export namespace Prisma {
     acquisitionDate?: boolean
     acquisitionMethod?: boolean
     documentRef?: boolean
+    disbursementProof?: boolean
+    changeDetails?: boolean
+    changeDocumentRef?: boolean
+    custodian?: boolean
     status?: boolean
     remarks?: boolean
     categoryId?: boolean
@@ -5270,6 +5318,10 @@ export namespace Prisma {
     acquisitionDate?: boolean
     acquisitionMethod?: boolean
     documentRef?: boolean
+    disbursementProof?: boolean
+    changeDetails?: boolean
+    changeDocumentRef?: boolean
+    custodian?: boolean
     status?: boolean
     remarks?: boolean
     categoryId?: boolean
@@ -5306,6 +5358,10 @@ export namespace Prisma {
       acquisitionDate: Date | null
       acquisitionMethod: string | null
       documentRef: string | null
+      disbursementProof: string | null
+      changeDetails: string | null
+      changeDocumentRef: string | null
+      custodian: string | null
       status: string
       remarks: string | null
       categoryId: string
@@ -5717,6 +5773,10 @@ export namespace Prisma {
     readonly acquisitionDate: FieldRef<"Asset", 'DateTime'>
     readonly acquisitionMethod: FieldRef<"Asset", 'String'>
     readonly documentRef: FieldRef<"Asset", 'String'>
+    readonly disbursementProof: FieldRef<"Asset", 'String'>
+    readonly changeDetails: FieldRef<"Asset", 'String'>
+    readonly changeDocumentRef: FieldRef<"Asset", 'String'>
+    readonly custodian: FieldRef<"Asset", 'String'>
     readonly status: FieldRef<"Asset", 'String'>
     readonly remarks: FieldRef<"Asset", 'String'>
     readonly categoryId: FieldRef<"Asset", 'String'>
@@ -6100,6 +6160,7 @@ export namespace Prisma {
   export const LocationScalarFieldEnum: {
     id: 'id',
     name: 'name',
+    agency: 'agency',
     createdAt: 'createdAt'
   };
 
@@ -6115,6 +6176,10 @@ export namespace Prisma {
     acquisitionDate: 'acquisitionDate',
     acquisitionMethod: 'acquisitionMethod',
     documentRef: 'documentRef',
+    disbursementProof: 'disbursementProof',
+    changeDetails: 'changeDetails',
+    changeDocumentRef: 'changeDocumentRef',
+    custodian: 'custodian',
     status: 'status',
     remarks: 'remarks',
     categoryId: 'categoryId',
@@ -6342,6 +6407,7 @@ export namespace Prisma {
     NOT?: LocationWhereInput | LocationWhereInput[]
     id?: StringFilter<"Location"> | string
     name?: StringFilter<"Location"> | string
+    agency?: StringNullableFilter<"Location"> | string | null
     createdAt?: DateTimeFilter<"Location"> | Date | string
     assets?: AssetListRelationFilter
   }
@@ -6349,6 +6415,7 @@ export namespace Prisma {
   export type LocationOrderByWithRelationInput = {
     id?: SortOrder
     name?: SortOrder
+    agency?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     assets?: AssetOrderByRelationAggregateInput
   }
@@ -6359,6 +6426,7 @@ export namespace Prisma {
     OR?: LocationWhereInput[]
     NOT?: LocationWhereInput | LocationWhereInput[]
     name?: StringFilter<"Location"> | string
+    agency?: StringNullableFilter<"Location"> | string | null
     createdAt?: DateTimeFilter<"Location"> | Date | string
     assets?: AssetListRelationFilter
   }, "id">
@@ -6366,6 +6434,7 @@ export namespace Prisma {
   export type LocationOrderByWithAggregationInput = {
     id?: SortOrder
     name?: SortOrder
+    agency?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     _count?: LocationCountOrderByAggregateInput
     _max?: LocationMaxOrderByAggregateInput
@@ -6378,6 +6447,7 @@ export namespace Prisma {
     NOT?: LocationScalarWhereWithAggregatesInput | LocationScalarWhereWithAggregatesInput[]
     id?: StringWithAggregatesFilter<"Location"> | string
     name?: StringWithAggregatesFilter<"Location"> | string
+    agency?: StringNullableWithAggregatesFilter<"Location"> | string | null
     createdAt?: DateTimeWithAggregatesFilter<"Location"> | Date | string
   }
 
@@ -6393,6 +6463,10 @@ export namespace Prisma {
     acquisitionDate?: DateTimeNullableFilter<"Asset"> | Date | string | null
     acquisitionMethod?: StringNullableFilter<"Asset"> | string | null
     documentRef?: StringNullableFilter<"Asset"> | string | null
+    disbursementProof?: StringNullableFilter<"Asset"> | string | null
+    changeDetails?: StringNullableFilter<"Asset"> | string | null
+    changeDocumentRef?: StringNullableFilter<"Asset"> | string | null
+    custodian?: StringNullableFilter<"Asset"> | string | null
     status?: StringFilter<"Asset"> | string
     remarks?: StringNullableFilter<"Asset"> | string | null
     categoryId?: StringFilter<"Asset"> | string
@@ -6414,6 +6488,10 @@ export namespace Prisma {
     acquisitionDate?: SortOrderInput | SortOrder
     acquisitionMethod?: SortOrderInput | SortOrder
     documentRef?: SortOrderInput | SortOrder
+    disbursementProof?: SortOrderInput | SortOrder
+    changeDetails?: SortOrderInput | SortOrder
+    changeDocumentRef?: SortOrderInput | SortOrder
+    custodian?: SortOrderInput | SortOrder
     status?: SortOrder
     remarks?: SortOrderInput | SortOrder
     categoryId?: SortOrder
@@ -6438,6 +6516,10 @@ export namespace Prisma {
     acquisitionDate?: DateTimeNullableFilter<"Asset"> | Date | string | null
     acquisitionMethod?: StringNullableFilter<"Asset"> | string | null
     documentRef?: StringNullableFilter<"Asset"> | string | null
+    disbursementProof?: StringNullableFilter<"Asset"> | string | null
+    changeDetails?: StringNullableFilter<"Asset"> | string | null
+    changeDocumentRef?: StringNullableFilter<"Asset"> | string | null
+    custodian?: StringNullableFilter<"Asset"> | string | null
     status?: StringFilter<"Asset"> | string
     remarks?: StringNullableFilter<"Asset"> | string | null
     categoryId?: StringFilter<"Asset"> | string
@@ -6459,6 +6541,10 @@ export namespace Prisma {
     acquisitionDate?: SortOrderInput | SortOrder
     acquisitionMethod?: SortOrderInput | SortOrder
     documentRef?: SortOrderInput | SortOrder
+    disbursementProof?: SortOrderInput | SortOrder
+    changeDetails?: SortOrderInput | SortOrder
+    changeDocumentRef?: SortOrderInput | SortOrder
+    custodian?: SortOrderInput | SortOrder
     status?: SortOrder
     remarks?: SortOrderInput | SortOrder
     categoryId?: SortOrder
@@ -6485,6 +6571,10 @@ export namespace Prisma {
     acquisitionDate?: DateTimeNullableWithAggregatesFilter<"Asset"> | Date | string | null
     acquisitionMethod?: StringNullableWithAggregatesFilter<"Asset"> | string | null
     documentRef?: StringNullableWithAggregatesFilter<"Asset"> | string | null
+    disbursementProof?: StringNullableWithAggregatesFilter<"Asset"> | string | null
+    changeDetails?: StringNullableWithAggregatesFilter<"Asset"> | string | null
+    changeDocumentRef?: StringNullableWithAggregatesFilter<"Asset"> | string | null
+    custodian?: StringNullableWithAggregatesFilter<"Asset"> | string | null
     status?: StringWithAggregatesFilter<"Asset"> | string
     remarks?: StringNullableWithAggregatesFilter<"Asset"> | string | null
     categoryId?: StringWithAggregatesFilter<"Asset"> | string
@@ -6666,6 +6756,7 @@ export namespace Prisma {
   export type LocationCreateInput = {
     id?: string
     name: string
+    agency?: string | null
     createdAt?: Date | string
     assets?: AssetCreateNestedManyWithoutLocationInput
   }
@@ -6673,6 +6764,7 @@ export namespace Prisma {
   export type LocationUncheckedCreateInput = {
     id?: string
     name: string
+    agency?: string | null
     createdAt?: Date | string
     assets?: AssetUncheckedCreateNestedManyWithoutLocationInput
   }
@@ -6680,6 +6772,7 @@ export namespace Prisma {
   export type LocationUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    agency?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     assets?: AssetUpdateManyWithoutLocationNestedInput
   }
@@ -6687,6 +6780,7 @@ export namespace Prisma {
   export type LocationUncheckedUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    agency?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     assets?: AssetUncheckedUpdateManyWithoutLocationNestedInput
   }
@@ -6694,18 +6788,21 @@ export namespace Prisma {
   export type LocationCreateManyInput = {
     id?: string
     name: string
+    agency?: string | null
     createdAt?: Date | string
   }
 
   export type LocationUpdateManyMutationInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    agency?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type LocationUncheckedUpdateManyInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    agency?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -6718,6 +6815,10 @@ export namespace Prisma {
     acquisitionDate?: Date | string | null
     acquisitionMethod?: string | null
     documentRef?: string | null
+    disbursementProof?: string | null
+    changeDetails?: string | null
+    changeDocumentRef?: string | null
+    custodian?: string | null
     status?: string
     remarks?: string | null
     createdAt?: Date | string
@@ -6736,6 +6837,10 @@ export namespace Prisma {
     acquisitionDate?: Date | string | null
     acquisitionMethod?: string | null
     documentRef?: string | null
+    disbursementProof?: string | null
+    changeDetails?: string | null
+    changeDocumentRef?: string | null
+    custodian?: string | null
     status?: string
     remarks?: string | null
     categoryId: string
@@ -6754,6 +6859,10 @@ export namespace Prisma {
     acquisitionDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     acquisitionMethod?: NullableStringFieldUpdateOperationsInput | string | null
     documentRef?: NullableStringFieldUpdateOperationsInput | string | null
+    disbursementProof?: NullableStringFieldUpdateOperationsInput | string | null
+    changeDetails?: NullableStringFieldUpdateOperationsInput | string | null
+    changeDocumentRef?: NullableStringFieldUpdateOperationsInput | string | null
+    custodian?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     remarks?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -6772,6 +6881,10 @@ export namespace Prisma {
     acquisitionDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     acquisitionMethod?: NullableStringFieldUpdateOperationsInput | string | null
     documentRef?: NullableStringFieldUpdateOperationsInput | string | null
+    disbursementProof?: NullableStringFieldUpdateOperationsInput | string | null
+    changeDetails?: NullableStringFieldUpdateOperationsInput | string | null
+    changeDocumentRef?: NullableStringFieldUpdateOperationsInput | string | null
+    custodian?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     remarks?: NullableStringFieldUpdateOperationsInput | string | null
     categoryId?: StringFieldUpdateOperationsInput | string
@@ -6790,6 +6903,10 @@ export namespace Prisma {
     acquisitionDate?: Date | string | null
     acquisitionMethod?: string | null
     documentRef?: string | null
+    disbursementProof?: string | null
+    changeDetails?: string | null
+    changeDocumentRef?: string | null
+    custodian?: string | null
     status?: string
     remarks?: string | null
     categoryId: string
@@ -6808,6 +6925,10 @@ export namespace Prisma {
     acquisitionDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     acquisitionMethod?: NullableStringFieldUpdateOperationsInput | string | null
     documentRef?: NullableStringFieldUpdateOperationsInput | string | null
+    disbursementProof?: NullableStringFieldUpdateOperationsInput | string | null
+    changeDetails?: NullableStringFieldUpdateOperationsInput | string | null
+    changeDocumentRef?: NullableStringFieldUpdateOperationsInput | string | null
+    custodian?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     remarks?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -6823,6 +6944,10 @@ export namespace Prisma {
     acquisitionDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     acquisitionMethod?: NullableStringFieldUpdateOperationsInput | string | null
     documentRef?: NullableStringFieldUpdateOperationsInput | string | null
+    disbursementProof?: NullableStringFieldUpdateOperationsInput | string | null
+    changeDetails?: NullableStringFieldUpdateOperationsInput | string | null
+    changeDocumentRef?: NullableStringFieldUpdateOperationsInput | string | null
+    custodian?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     remarks?: NullableStringFieldUpdateOperationsInput | string | null
     categoryId?: StringFieldUpdateOperationsInput | string
@@ -7006,18 +7131,21 @@ export namespace Prisma {
   export type LocationCountOrderByAggregateInput = {
     id?: SortOrder
     name?: SortOrder
+    agency?: SortOrder
     createdAt?: SortOrder
   }
 
   export type LocationMaxOrderByAggregateInput = {
     id?: SortOrder
     name?: SortOrder
+    agency?: SortOrder
     createdAt?: SortOrder
   }
 
   export type LocationMinOrderByAggregateInput = {
     id?: SortOrder
     name?: SortOrder
+    agency?: SortOrder
     createdAt?: SortOrder
   }
 
@@ -7067,6 +7195,10 @@ export namespace Prisma {
     acquisitionDate?: SortOrder
     acquisitionMethod?: SortOrder
     documentRef?: SortOrder
+    disbursementProof?: SortOrder
+    changeDetails?: SortOrder
+    changeDocumentRef?: SortOrder
+    custodian?: SortOrder
     status?: SortOrder
     remarks?: SortOrder
     categoryId?: SortOrder
@@ -7089,6 +7221,10 @@ export namespace Prisma {
     acquisitionDate?: SortOrder
     acquisitionMethod?: SortOrder
     documentRef?: SortOrder
+    disbursementProof?: SortOrder
+    changeDetails?: SortOrder
+    changeDocumentRef?: SortOrder
+    custodian?: SortOrder
     status?: SortOrder
     remarks?: SortOrder
     categoryId?: SortOrder
@@ -7107,6 +7243,10 @@ export namespace Prisma {
     acquisitionDate?: SortOrder
     acquisitionMethod?: SortOrder
     documentRef?: SortOrder
+    disbursementProof?: SortOrder
+    changeDetails?: SortOrder
+    changeDocumentRef?: SortOrder
+    custodian?: SortOrder
     status?: SortOrder
     remarks?: SortOrder
     categoryId?: SortOrder
@@ -7512,6 +7652,10 @@ export namespace Prisma {
     acquisitionDate?: Date | string | null
     acquisitionMethod?: string | null
     documentRef?: string | null
+    disbursementProof?: string | null
+    changeDetails?: string | null
+    changeDocumentRef?: string | null
+    custodian?: string | null
     status?: string
     remarks?: string | null
     createdAt?: Date | string
@@ -7529,6 +7673,10 @@ export namespace Prisma {
     acquisitionDate?: Date | string | null
     acquisitionMethod?: string | null
     documentRef?: string | null
+    disbursementProof?: string | null
+    changeDetails?: string | null
+    changeDocumentRef?: string | null
+    custodian?: string | null
     status?: string
     remarks?: string | null
     equipmentTypeId: string
@@ -7574,6 +7722,10 @@ export namespace Prisma {
     acquisitionDate?: DateTimeNullableFilter<"Asset"> | Date | string | null
     acquisitionMethod?: StringNullableFilter<"Asset"> | string | null
     documentRef?: StringNullableFilter<"Asset"> | string | null
+    disbursementProof?: StringNullableFilter<"Asset"> | string | null
+    changeDetails?: StringNullableFilter<"Asset"> | string | null
+    changeDocumentRef?: StringNullableFilter<"Asset"> | string | null
+    custodian?: StringNullableFilter<"Asset"> | string | null
     status?: StringFilter<"Asset"> | string
     remarks?: StringNullableFilter<"Asset"> | string | null
     categoryId?: StringFilter<"Asset"> | string
@@ -7592,6 +7744,10 @@ export namespace Prisma {
     acquisitionDate?: Date | string | null
     acquisitionMethod?: string | null
     documentRef?: string | null
+    disbursementProof?: string | null
+    changeDetails?: string | null
+    changeDocumentRef?: string | null
+    custodian?: string | null
     status?: string
     remarks?: string | null
     createdAt?: Date | string
@@ -7609,6 +7765,10 @@ export namespace Prisma {
     acquisitionDate?: Date | string | null
     acquisitionMethod?: string | null
     documentRef?: string | null
+    disbursementProof?: string | null
+    changeDetails?: string | null
+    changeDocumentRef?: string | null
+    custodian?: string | null
     status?: string
     remarks?: string | null
     categoryId: string
@@ -7651,6 +7811,10 @@ export namespace Prisma {
     acquisitionDate?: Date | string | null
     acquisitionMethod?: string | null
     documentRef?: string | null
+    disbursementProof?: string | null
+    changeDetails?: string | null
+    changeDocumentRef?: string | null
+    custodian?: string | null
     status?: string
     remarks?: string | null
     createdAt?: Date | string
@@ -7668,6 +7832,10 @@ export namespace Prisma {
     acquisitionDate?: Date | string | null
     acquisitionMethod?: string | null
     documentRef?: string | null
+    disbursementProof?: string | null
+    changeDetails?: string | null
+    changeDocumentRef?: string | null
+    custodian?: string | null
     status?: string
     remarks?: string | null
     categoryId: string
@@ -7740,12 +7908,14 @@ export namespace Prisma {
   export type LocationCreateWithoutAssetsInput = {
     id?: string
     name: string
+    agency?: string | null
     createdAt?: Date | string
   }
 
   export type LocationUncheckedCreateWithoutAssetsInput = {
     id?: string
     name: string
+    agency?: string | null
     createdAt?: Date | string
   }
 
@@ -7816,12 +7986,14 @@ export namespace Prisma {
   export type LocationUpdateWithoutAssetsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    agency?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type LocationUncheckedUpdateWithoutAssetsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    agency?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -7834,6 +8006,10 @@ export namespace Prisma {
     acquisitionDate?: Date | string | null
     acquisitionMethod?: string | null
     documentRef?: string | null
+    disbursementProof?: string | null
+    changeDetails?: string | null
+    changeDocumentRef?: string | null
+    custodian?: string | null
     status?: string
     remarks?: string | null
     equipmentTypeId: string
@@ -7851,6 +8027,10 @@ export namespace Prisma {
     acquisitionDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     acquisitionMethod?: NullableStringFieldUpdateOperationsInput | string | null
     documentRef?: NullableStringFieldUpdateOperationsInput | string | null
+    disbursementProof?: NullableStringFieldUpdateOperationsInput | string | null
+    changeDetails?: NullableStringFieldUpdateOperationsInput | string | null
+    changeDocumentRef?: NullableStringFieldUpdateOperationsInput | string | null
+    custodian?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     remarks?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -7868,6 +8048,10 @@ export namespace Prisma {
     acquisitionDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     acquisitionMethod?: NullableStringFieldUpdateOperationsInput | string | null
     documentRef?: NullableStringFieldUpdateOperationsInput | string | null
+    disbursementProof?: NullableStringFieldUpdateOperationsInput | string | null
+    changeDetails?: NullableStringFieldUpdateOperationsInput | string | null
+    changeDocumentRef?: NullableStringFieldUpdateOperationsInput | string | null
+    custodian?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     remarks?: NullableStringFieldUpdateOperationsInput | string | null
     equipmentTypeId?: StringFieldUpdateOperationsInput | string
@@ -7885,6 +8069,10 @@ export namespace Prisma {
     acquisitionDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     acquisitionMethod?: NullableStringFieldUpdateOperationsInput | string | null
     documentRef?: NullableStringFieldUpdateOperationsInput | string | null
+    disbursementProof?: NullableStringFieldUpdateOperationsInput | string | null
+    changeDetails?: NullableStringFieldUpdateOperationsInput | string | null
+    changeDocumentRef?: NullableStringFieldUpdateOperationsInput | string | null
+    custodian?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     remarks?: NullableStringFieldUpdateOperationsInput | string | null
     equipmentTypeId?: StringFieldUpdateOperationsInput | string
@@ -7902,6 +8090,10 @@ export namespace Prisma {
     acquisitionDate?: Date | string | null
     acquisitionMethod?: string | null
     documentRef?: string | null
+    disbursementProof?: string | null
+    changeDetails?: string | null
+    changeDocumentRef?: string | null
+    custodian?: string | null
     status?: string
     remarks?: string | null
     categoryId: string
@@ -7919,6 +8111,10 @@ export namespace Prisma {
     acquisitionDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     acquisitionMethod?: NullableStringFieldUpdateOperationsInput | string | null
     documentRef?: NullableStringFieldUpdateOperationsInput | string | null
+    disbursementProof?: NullableStringFieldUpdateOperationsInput | string | null
+    changeDetails?: NullableStringFieldUpdateOperationsInput | string | null
+    changeDocumentRef?: NullableStringFieldUpdateOperationsInput | string | null
+    custodian?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     remarks?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -7936,6 +8132,10 @@ export namespace Prisma {
     acquisitionDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     acquisitionMethod?: NullableStringFieldUpdateOperationsInput | string | null
     documentRef?: NullableStringFieldUpdateOperationsInput | string | null
+    disbursementProof?: NullableStringFieldUpdateOperationsInput | string | null
+    changeDetails?: NullableStringFieldUpdateOperationsInput | string | null
+    changeDocumentRef?: NullableStringFieldUpdateOperationsInput | string | null
+    custodian?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     remarks?: NullableStringFieldUpdateOperationsInput | string | null
     categoryId?: StringFieldUpdateOperationsInput | string
@@ -7953,6 +8153,10 @@ export namespace Prisma {
     acquisitionDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     acquisitionMethod?: NullableStringFieldUpdateOperationsInput | string | null
     documentRef?: NullableStringFieldUpdateOperationsInput | string | null
+    disbursementProof?: NullableStringFieldUpdateOperationsInput | string | null
+    changeDetails?: NullableStringFieldUpdateOperationsInput | string | null
+    changeDocumentRef?: NullableStringFieldUpdateOperationsInput | string | null
+    custodian?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     remarks?: NullableStringFieldUpdateOperationsInput | string | null
     categoryId?: StringFieldUpdateOperationsInput | string
@@ -7970,6 +8174,10 @@ export namespace Prisma {
     acquisitionDate?: Date | string | null
     acquisitionMethod?: string | null
     documentRef?: string | null
+    disbursementProof?: string | null
+    changeDetails?: string | null
+    changeDocumentRef?: string | null
+    custodian?: string | null
     status?: string
     remarks?: string | null
     categoryId: string
@@ -7987,6 +8195,10 @@ export namespace Prisma {
     acquisitionDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     acquisitionMethod?: NullableStringFieldUpdateOperationsInput | string | null
     documentRef?: NullableStringFieldUpdateOperationsInput | string | null
+    disbursementProof?: NullableStringFieldUpdateOperationsInput | string | null
+    changeDetails?: NullableStringFieldUpdateOperationsInput | string | null
+    changeDocumentRef?: NullableStringFieldUpdateOperationsInput | string | null
+    custodian?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     remarks?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -8004,6 +8216,10 @@ export namespace Prisma {
     acquisitionDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     acquisitionMethod?: NullableStringFieldUpdateOperationsInput | string | null
     documentRef?: NullableStringFieldUpdateOperationsInput | string | null
+    disbursementProof?: NullableStringFieldUpdateOperationsInput | string | null
+    changeDetails?: NullableStringFieldUpdateOperationsInput | string | null
+    changeDocumentRef?: NullableStringFieldUpdateOperationsInput | string | null
+    custodian?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     remarks?: NullableStringFieldUpdateOperationsInput | string | null
     categoryId?: StringFieldUpdateOperationsInput | string
@@ -8021,6 +8237,10 @@ export namespace Prisma {
     acquisitionDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     acquisitionMethod?: NullableStringFieldUpdateOperationsInput | string | null
     documentRef?: NullableStringFieldUpdateOperationsInput | string | null
+    disbursementProof?: NullableStringFieldUpdateOperationsInput | string | null
+    changeDetails?: NullableStringFieldUpdateOperationsInput | string | null
+    changeDocumentRef?: NullableStringFieldUpdateOperationsInput | string | null
+    custodian?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     remarks?: NullableStringFieldUpdateOperationsInput | string | null
     categoryId?: StringFieldUpdateOperationsInput | string

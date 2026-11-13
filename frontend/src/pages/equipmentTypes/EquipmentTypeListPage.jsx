@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import equipmentTypeApi from '../../api/equipmentTypeApi';
-import categoryApi from '../../api/categoryApi';
 import useAuth from '../../hooks/useAuth';
 import Modal from '../../components/Modal';
 import ConfirmDialog from '../../components/ConfirmDialog';
@@ -18,14 +17,13 @@ export const EquipmentTypeListPage = () => {
   const { isAdmin } = useAuth();
 
   const [equipmentTypes, setEquipmentTypes] = useState([]);
-  const [categories, setCategories] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [search, setSearch] = useState('');
 
   // Modal states
   const [modalOpen, setModalOpen] = useState(false);
   const [editingType, setEditingType] = useState(null);
-  const [formData, setFormData] = useState({ name: '', categoryId: '', description: '' });
+  const [formData, setFormData] = useState({ name: '' });
   const [submitting, setSubmitting] = useState(false);
 
   // Delete dialog states
@@ -35,24 +33,9 @@ export const EquipmentTypeListPage = () => {
   const fetchData = useCallback(async () => {
     setIsLoading(true);
     try {
-      const [typesRes, catRes] = await Promise.allSettled([
-        equipmentTypeApi.getEquipmentTypes(),
-        categoryApi.getCategories({ limit: 100 }),
-      ]);
-
-      if (typesRes.status === 'fulfilled' && typesRes.value) {
-        const list = Array.isArray(typesRes.value)
-          ? typesRes.value
-          : typesRes.value.data || typesRes.value.items || [];
-        setEquipmentTypes(list);
-      }
-
-      if (catRes.status === 'fulfilled' && catRes.value) {
-        const catList = Array.isArray(catRes.value)
-          ? catRes.value
-          : catRes.value.data || catRes.value.items || [];
-        setCategories(catList);
-      }
+      const res = await equipmentTypeApi.getEquipmentTypes({ limit: 100 });
+      const list = Array.isArray(res) ? res : res.data || res.items || [];
+      setEquipmentTypes(list);
     } catch (error) {
       console.error('Failed to load equipment types:', error);
       toast.error('ไม่สามารถโหลดข้อมูลชนิดครุภัณฑ์ได้');
@@ -67,7 +50,7 @@ export const EquipmentTypeListPage = () => {
 
   const handleOpenAdd = () => {
     setEditingType(null);
-    setFormData({ name: '', categoryId: '', description: '' });
+    setFormData({ name: '' });
     setModalOpen(true);
   };
 
@@ -75,8 +58,6 @@ export const EquipmentTypeListPage = () => {
     setEditingType(item);
     setFormData({
       name: item.name || '',
-      categoryId: item.categoryId || item.category?.id || '',
-      description: item.description || '',
     });
     setModalOpen(true);
   };
@@ -90,11 +71,7 @@ export const EquipmentTypeListPage = () => {
 
     setSubmitting(true);
     try {
-      const payload = {
-        name: formData.name.trim(),
-        categoryId: formData.categoryId ? Number(formData.categoryId) : null,
-        description: formData.description.trim(),
-      };
+      const payload = { name: formData.name.trim() };
 
       if (editingType) {
         await equipmentTypeApi.updateEquipmentType(editingType.id, payload);
@@ -133,12 +110,7 @@ export const EquipmentTypeListPage = () => {
   // Filter types by search
   const filteredTypes = equipmentTypes.filter((item) => {
     const q = search.toLowerCase();
-    const catName = item.category?.name || item.categoryName || '';
-    return (
-      (item.name && item.name.toLowerCase().includes(q)) ||
-      catName.toLowerCase().includes(q) ||
-      (item.description && item.description.toLowerCase().includes(q))
-    );
+    return item.name && item.name.toLowerCase().includes(q);
   });
 
   return (
@@ -150,7 +122,7 @@ export const EquipmentTypeListPage = () => {
             ชนิดครุภัณฑ์ (Equipment Types)
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            จัดการชนิดย่อยของครุภัณฑ์ที่สังกัดในแต่ละประเภท เช่น โน้ตบุ๊ก, ปริ้นเตอร์, เก้าอี้ทำงาน
+            จัดการชื่อหรือชนิดครุภัณฑ์ตามแบบทะเบียนครุภัณฑ์ เช่น เครื่องคอมพิวเตอร์, เครื่องพิมพ์เลเซอร์, วิทยุสื่อสารพกพา
           </p>
         </div>
 
@@ -169,7 +141,7 @@ export const EquipmentTypeListPage = () => {
         <SearchInput
           value={search}
           onChange={setSearch}
-          placeholder="ค้นหาชื่อชนิดครุภัณฑ์ หรือประเภท..."
+          placeholder="ค้นหาชื่อชนิดครุภัณฑ์..."
         />
       </div>
 
@@ -195,9 +167,7 @@ export const EquipmentTypeListPage = () => {
               <thead className="bg-slate-50/80 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
                 <tr>
                   <th className="px-5 py-3.5 font-semibold text-center w-16">ลำดับ</th>
-                  <th className="px-6 py-3.5 font-semibold">ชื่อชนิดครุภัณฑ์</th>
-                  <th className="px-6 py-3.5 font-semibold">ประเภทหลักที่สังกัด</th>
-                  <th className="px-6 py-3.5 font-semibold">คำอธิบาย</th>
+                  <th className="px-6 py-3.5 font-semibold">ชื่อหรือชนิดครุภัณฑ์</th>
                   <th className="px-6 py-3.5 font-semibold text-center w-28">การดำเนินการ</th>
                 </tr>
               </thead>
@@ -209,12 +179,6 @@ export const EquipmentTypeListPage = () => {
                     </td>
                     <td className="px-6 py-4 font-semibold text-slate-800">
                       {item.name}
-                    </td>
-                    <td className="px-6 py-4 text-blue-600 text-xs font-medium">
-                      {item.category?.name || item.categoryName || '-'}
-                    </td>
-                    <td className="px-6 py-4 text-slate-500 text-xs">
-                      {item.description || '-'}
                     </td>
                     <td className="px-6 py-4 text-center whitespace-nowrap">
                       <div className="flex items-center justify-center gap-1.5">
@@ -266,39 +230,8 @@ export const EquipmentTypeListPage = () => {
               required
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              placeholder="เช่น คอมพิวเตอร์โน้ตบุ๊ก, เครื่องพิมพ์เลเซอร์"
+              placeholder="เช่น เครื่องคอมพิวเตอร์ประมวลผล, เครื่องพิมพ์เลเซอร์"
               className="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              ประเภทหลักที่สังกัด
-            </label>
-            <select
-              value={formData.categoryId}
-              onChange={(e) => setFormData({ ...formData, categoryId: e.target.value })}
-              className="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="">-- ไม่ระบุ / อิสระ --</option>
-              {categories.map((cat) => (
-                <option key={cat.id} value={cat.id}>
-                  {cat.code ? `[${cat.code}] ` : ''}{cat.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              คำอธิบายเพิ่มเติม
-            </label>
-            <textarea
-              rows={3}
-              value={formData.description}
-              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              placeholder="ระบุคำอธิบายของชนิดครุภัณฑ์นี้..."
-              className="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
             />
           </div>
 

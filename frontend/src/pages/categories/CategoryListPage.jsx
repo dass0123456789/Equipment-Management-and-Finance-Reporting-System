@@ -23,7 +23,7 @@ export const CategoryListPage = () => {
   // Modal states
   const [modalOpen, setModalOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState(null);
-  const [formData, setFormData] = useState({ code: '', name: '', description: '' });
+  const [formData, setFormData] = useState({ code: '', name: '' });
   const [submitting, setSubmitting] = useState(false);
 
   // Delete dialog states
@@ -50,7 +50,7 @@ export const CategoryListPage = () => {
 
   const handleOpenAdd = () => {
     setEditingCategory(null);
-    setFormData({ code: '', name: '', description: '' });
+    setFormData({ code: '', name: '' });
     setModalOpen(true);
   };
 
@@ -59,7 +59,6 @@ export const CategoryListPage = () => {
     setFormData({
       code: cat.code || '',
       name: cat.name || '',
-      description: cat.description || '',
     });
     setModalOpen(true);
   };
@@ -112,8 +111,7 @@ export const CategoryListPage = () => {
     const q = search.toLowerCase();
     return (
       (cat.name && cat.name.toLowerCase().includes(q)) ||
-      (cat.code && cat.code.toLowerCase().includes(q)) ||
-      (cat.description && cat.description.toLowerCase().includes(q))
+      (cat.code && cat.code.toLowerCase().includes(q))
     );
   });
 
@@ -126,7 +124,7 @@ export const CategoryListPage = () => {
             ประเภทครุภัณฑ์ (Categories)
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            จัดการหมวดหมู่หลักของครุภัณฑ์ เช่น ครุภัณฑ์คอมพิวเตอร์, ครุภัณฑ์สำนักงาน, ครุภัณฑ์ยานพาหนะ
+            จัดการประเภทครุภัณฑ์ตามรหัสราชการ เช่น 7440 สำนักงาน, 7450 ไฟฟ้าและวิทยุ, 7460 โฆษณาและเผยแพร่, 7470 คอมพิวเตอร์
           </p>
         </div>
 
@@ -173,7 +171,6 @@ export const CategoryListPage = () => {
                   <th className="px-5 py-3.5 font-semibold text-center w-16">ลำดับ</th>
                   <th className="px-5 py-3.5 font-semibold w-32">รหัสประเภท</th>
                   <th className="px-6 py-3.5 font-semibold">ชื่อประเภทครุภัณฑ์</th>
-                  <th className="px-6 py-3.5 font-semibold">คำอธิบาย / รายละเอียด</th>
                   <th className="px-6 py-3.5 font-semibold text-center w-28">การดำเนินการ</th>
                 </tr>
               </thead>
@@ -188,9 +185,6 @@ export const CategoryListPage = () => {
                     </td>
                     <td className="px-6 py-4 font-semibold text-slate-800">
                       {cat.name}
-                    </td>
-                    <td className="px-6 py-4 text-slate-500 text-xs">
-                      {cat.description || '-'}
                     </td>
                     <td className="px-6 py-4 text-center whitespace-nowrap">
                       <div className="flex items-center justify-center gap-1.5">
@@ -241,7 +235,7 @@ export const CategoryListPage = () => {
               type="text"
               value={formData.code}
               onChange={(e) => setFormData({ ...formData, code: e.target.value })}
-              placeholder="เช่น COMP, OFF, VEH"
+              placeholder="เช่น 7440, 7450, 7460, 7470"
               className="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
             />
           </div>
@@ -257,19 +251,6 @@ export const CategoryListPage = () => {
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
               placeholder="เช่น ครุภัณฑ์คอมพิวเตอร์"
               className="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              รายละเอียดเพิ่มเติม
-            </label>
-            <textarea
-              rows={3}
-              value={formData.description}
-              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              placeholder="ระบุคำอธิบายของประเภทครุภัณฑ์นี้..."
-              className="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
             />
           </div>
 
