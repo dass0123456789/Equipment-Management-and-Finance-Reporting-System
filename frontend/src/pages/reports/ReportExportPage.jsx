@@ -1,10 +1,10 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import reportApi from '../../api/reportApi';
 import categoryApi from '../../api/categoryApi';
 import equipmentTypeApi from '../../api/equipmentTypeApi';
 import locationApi from '../../api/locationApi';
 import LoadingSpinner from '../../components/LoadingSpinner';
-import { getFiscalYearOptions, formatThaiDate, formatCurrency } from '../../utils/thaiDate';
+import { getCurrentFiscalYear, formatThaiDate, formatCurrency } from '../../utils/thaiDate';
 import toast from 'react-hot-toast';
 import {
   IoDocumentTextOutline,
@@ -17,7 +17,8 @@ import {
 } from 'react-icons/io5';
 
 export const ReportExportPage = () => {
-  const fiscalYears = getFiscalYearOptions(5);
+  // ปีงบประมาณดึงจากข้อมูลจริงในระบบ (พร้อมปีงบปัจจุบัน)
+  const [fiscalYearOptions, setFiscalYearOptions] = useState([]);
 
   // Filters (export requires fiscalYear + categoryId + locationId)
   const [fiscalYear, setFiscalYear] = useState('');
@@ -36,14 +37,15 @@ export const ReportExportPage = () => {
   const [loadingPreview, setLoadingPreview] = useState(false);
   const [exporting, setExporting] = useState(false);
 
-  // Load dropdown options
+  // Load dropdown options + available fiscal years (ค่าเริ่มต้น = ปีงบปัจจุบัน)
   useEffect(() => {
     const fetchOptions = async () => {
       try {
-        const [catRes, typeRes, locRes] = await Promise.allSettled([
+        const [catRes, typeRes, locRes, fyRes] = await Promise.allSettled([
           categoryApi.getCategories({ limit: 100 }),
           equipmentTypeApi.getEquipmentTypes({ limit: 100 }),
           locationApi.getLocations({ limit: 100 }),
+          reportApi.getFiscalYears(),
         ]);
 
         if (catRes.status === 'fulfilled' && catRes.value) {
@@ -66,6 +68,17 @@ export const ReportExportPage = () => {
             : locRes.value.data || locRes.value.items || [];
           setLocations(locList);
         }
+
+        if (fyRes.status === 'fulfilled' && fyRes.value) {
+          const list = fyRes.value.data || fyRes.value || [];
+          const years = Array.isArray(list) ? list : [];
+          if (years.length > 0) {
+            const currentFY = getCurrentFiscalYear();
+            const options = years.includes(currentFY) ? years : [currentFY, ...years].sort((a, b) => b - a);
+            setFiscalYearOptions(options);
+            setFiscalYear(years[0]);
+          }
+        }
       } catch (err) {
         console.error('Failed to load report filter options:', err);
       }
@@ -74,8 +87,10 @@ export const ReportExportPage = () => {
     fetchOptions();
   }, []);
 
-  // Fetch preview data
+  // Fetch preview data (มีตัวนับกัน race: request เก่าที่ตอบช้าจะไม่เขียนทับผลล่าสุด)
+  const previewRequestId = useRef(0);
   const handleLoadPreview = useCallback(async () => {
+    const requestId = ++previewRequestId.current;
     setLoadingPreview(true);
     try {
       const params = {
@@ -87,14 +102,16 @@ export const ReportExportPage = () => {
       };
 
       const res = await reportApi.getReportPreview(params);
+      if (requestId !== previewRequestId.current) return; // ผลเก่า — ตัดทิ้ง
       const items = Array.isArray(res) ? res : res.data || res.items || [];
       setPreviewData(items);
     } catch (err) {
+      if (requestId !== previewRequestId.current) return;
       console.error('Failed to load report preview:', err);
       setPreviewData([]);
       toast.error('ไม่สามารถโหลดตัวอย่างรายงานได้');
     } finally {
-      setLoadingPreview(false);
+      if (requestId === previewRequestId.current) setLoadingPreview(false);
     }
   }, [fiscalYear, categoryId, equipmentTypeId, locationId, status]);
 
@@ -102,13 +119,13 @@ export const ReportExportPage = () => {
     handleLoadPreview();
   }, [handleLoadPreview]);
 
-  const missingRequiredFilters = !fiscalYear || !categoryId || !locationId;
+  const missingRequiredFilters = !fiscalYear;
   const canExport = !missingRequiredFilters;
 
   // Handle Export Excel (.xlsx only — no CSV fallback)
   const handleExport = async () => {
     if (missingRequiredFilters) {
-      toast.error('กรุณาเลือกปีงบประมาณ ประเภทครุภัณฑ์ และหน่วยงานก่อนส่งออก');
+      toast.error('กรุณาระบุปีงบประมาณก่อนส่งออก');
       return;
     }
 
@@ -182,7 +199,7 @@ export const ReportExportPage = () => {
           disabled={exporting || !canExport}
           title={
             missingRequiredFilters
-              ? 'กรุณาเลือกปีงบประมาณ ประเภทครุภัณฑ์ และหน่วยงานก่อนส่งออก'
+              ? 'กรุณาระบุปีงบประมาณก่อนส่งออก'
               : !canExport
                 ? 'ไม่พบข้อมูลตามเงื่อนไขที่เลือก'
                 : 'ส่งออกไฟล์ Excel (.xlsx)'
@@ -219,7 +236,7 @@ export const ReportExportPage = () => {
               className="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-800 font-semibold focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
               <option value="">-- ทุกปี (ดูตัวอย่าง) --</option>
-              {fiscalYears.map((yr) => (
+              {fiscalYearOptions.map((yr) => (
                 <option key={yr} value={yr}>
                   ปีงบประมาณ {yr}
                 </option>
@@ -230,7 +247,7 @@ export const ReportExportPage = () => {
           {/* Category */}
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              ประเภทครุภัณฑ์ <span className="text-rose-500">*</span>
+              ประเภทครุภัณฑ์
             </label>
             <select
               value={categoryId}
@@ -268,7 +285,7 @@ export const ReportExportPage = () => {
           {/* Location */}
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              หน่วยงาน / ใช้ประจำที่ <span className="text-rose-500">*</span>
+              หน่วยงาน / ใช้ประจำที่
             </label>
             <select
               value={locationId}
@@ -306,8 +323,8 @@ export const ReportExportPage = () => {
           <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-800">
             <IoAlertCircleOutline className="w-4 h-4 flex-shrink-0 mt-0.5" />
             <span>
-              ต้องเลือก <b>ปีงบประมาณ</b>, <b>ประเภทครุภัณฑ์</b> และ <b>หน่วยงาน</b> ก่อนจึงจะส่งออกไฟล์ .xlsx ได้
-              (ตารางด้านล่างยังใช้ดูตัวอย่างข้อมูลได้ทุกเงื่อนไข)
+              ต้องเลือก <b>ปีงบประมาณ</b> ก่อนจึงจะส่งออกไฟล์ .xlsx ได้ (ประเภท/หน่วยงานเป็นตัวคัดกรอง
+              ไม่บังคับ — ตารางด้านล่างยังใช้ดูตัวอย่างข้อมูลได้ทุกเงื่อนไข)
             </span>
           </div>
         )}

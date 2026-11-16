@@ -19,6 +19,7 @@ import LocationListPage from './pages/locations/LocationListPage';
 import UserListPage from './pages/users/UserListPage';
 import QRCodePage from './pages/qrcode/QRCodePage';
 import ReportExportPage from './pages/reports/ReportExportPage';
+import ImportExcelPage from './pages/imports/ImportExcelPage';
 
 // 404 Not Found Page Component
 const NotFoundPage = () => (
@@ -99,6 +100,7 @@ export const App = () => {
           />
           <Route path="/qrcode" element={<QRCodePage />} />
           <Route path="/reports" element={<ReportExportPage />} />
+          <Route path="/imports" element={<ImportExcelPage />} />
         </Route>
 
         {/* Catch-all 404 Route */}

@@ -10,6 +10,7 @@ import {
   IoPeopleOutline,
   IoQrCodeOutline,
   IoDocumentTextOutline,
+  IoCloudUploadOutline,
   IoLogOutOutline,
   IoShieldCheckmarkOutline,
   IoPersonOutline,
@@ -65,6 +66,15 @@ export const Sidebar = ({ isOpen, onClose }) => {
       label: 'รายงาน',
       icon: IoDocumentTextOutline,
     },
+    ...(user?.role !== 'TECHNICIAN'
+      ? [
+          {
+            to: '/imports',
+            label: 'นำเข้าไฟล์ Excel',
+            icon: IoCloudUploadOutline,
+          },
+        ]
+      : []),
   ];
 
   return (

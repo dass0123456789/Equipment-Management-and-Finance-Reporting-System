@@ -7,6 +7,7 @@ const equipmentTypeRoutes = require('./equipmentType.routes');
 const locationRoutes = require('./location.routes');
 const qrCodeRoutes = require('./qrcode.routes');
 const reportRoutes = require('./report.routes');
+const importRoutes = require('./import.routes');
 
 const router = express.Router();
 
@@ -28,5 +29,6 @@ router.use('/equipment-types', equipmentTypeRoutes);
 router.use('/locations', locationRoutes);
 router.use('/qrcode', qrCodeRoutes);
 router.use('/reports', reportRoutes);
+router.use('/imports', importRoutes);
 
 module.exports = router;

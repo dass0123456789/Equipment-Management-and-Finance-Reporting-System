@@ -6,6 +6,7 @@ const router = express.Router();
 
 router.use(authenticate);
 
+router.get('/fiscal-years', reportController.fiscalYears);
 router.get('/preview', reportController.preview);
 router.get('/export-excel', reportController.exportExcel);
 

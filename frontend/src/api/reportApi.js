@@ -10,6 +10,14 @@ export const reportApi = {
   },
 
   /**
+   * รายการปีงบประมาณที่มีข้อมูลอยู่จริง (พ.ศ.)
+   */
+  getFiscalYears: async () => {
+    const response = await apiClient.get('/reports/fiscal-years');
+    return response.data;
+  },
+
+  /**
    * Export the official .xlsx report
    */
   exportReport: async (params = {}) => {

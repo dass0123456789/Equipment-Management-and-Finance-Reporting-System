@@ -116,10 +116,10 @@ class ReportService {
     const fiscalYear = resolveFiscalYear(filters.fiscalYear ?? filters.year);
 
     if (fiscalYear) {
-      // ปีงบประมาณไทย 1 ต.ค. – 30 ก.ย.
+      // ปีงบประมาณแบบสะสม: ครุภัณฑ์ทั้งหมดที่ "ได้มาแล้ว ณ สิ้นปีงบนั้น"
+      // (ทะเบียนปีงบไหนก็รวมครุภัณฑ์เก่าที่ได้มาก่อนหน้าไว้ด้วย — ตรงตามแบบ สบร.)
       const gregorianYear = fiscalYear - 543;
       where.acquisitionDate = {
-        gte: new Date(Date.UTC(gregorianYear - 1, 9, 1, 0, 0, 0, 0)),
         lte: new Date(Date.UTC(gregorianYear, 8, 30, 23, 59, 59, 999)),
       };
     }
@@ -165,6 +165,33 @@ class ReportService {
    */
   async getPreviewAssets(filters = {}) {
     return this.findAssets(filters);
+  }
+
+  /**
+   * รายการปีงบประมาณ (พ.ศ.) สำหรับตัวเลือกในหน้ารายงาน เรียงจากมากไปน้อย
+   * ปีงบฯ เป็นแบบสะสม — ปีใดก็ตามที่มีครุภัณฑ์ "ได้มาแล้ว" จึงมีข้อมูลตั้งแต่ปีที่ได้มาครั้งแรก
+   * ถึงปีงบปัจจุบัน
+   */
+  async getAvailableFiscalYears() {
+    const earliest = await prisma.asset.findFirst({
+      where: { acquisitionDate: { not: null } },
+      orderBy: { acquisitionDate: 'asc' },
+      select: { acquisitionDate: true },
+    });
+    if (!earliest) return [];
+
+    const currentFy = (() => {
+      const now = new Date();
+      const fiscalAD = now.getUTCMonth() >= 9 ? now.getUTCFullYear() + 1 : now.getUTCFullYear();
+      return fiscalAD + 543;
+    })();
+
+    const d = new Date(earliest.acquisitionDate);
+    const earliestFy = (d.getUTCMonth() >= 9 ? d.getUTCFullYear() + 1 : d.getUTCFullYear()) + 543;
+
+    const years = [];
+    for (let y = currentFy; y >= earliestFy; y -= 1) years.push(y);
+    return years;
   }
 
   /**
