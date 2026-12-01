@@ -103,22 +103,57 @@
 - **API endpoints:**
   - `GET /api/reports/fiscal-years` — รายการปีงบประมาณ (พ.ศ.) สำหรับตัวเลือกในหน้ารายงาน: ครบทุกปีจากปีงบแรกที่มีครุภัณฑ์ได้มาถึงปีงบปัจจุบัน เรียงมากไปน้อย (เพราะตัวกรองปีงบฯ เป็นแบบสะสม — หน้าเว็บเลือกปีงบปัจจุบันไว้ก่อน)
   - `GET /api/reports/preview` — ข้อมูลตัวอย่าง 12 คอลัมน์
-  - `GET /api/reports/export-excel` — ดาวน์โหลดไฟล์ `.xlsx` (ไม่มี CSV fallback)
+  - `GET /api/reports/export-excel` — ดาวน์โหลดไฟล์ `.xlsx` (legacy — ถูกแทนด้วย export-book)
 
-### ขอบเขตที่ 3.5: นำเข้าไฟล์แบบทะเบียนครุภัณฑ์ (Import Excel)
+### ขอบเขตที่ 3.5: เล่มทะเบียนตามโครงใน DB (Register Book Export)
+> ระบบใหม่ที่แทน `export-excel` เดิม เพื่อให้ได้ไฟล์ตรงกับต้นฉบับ 03 (ส่วนที่ 1) / 04 (ส่วนที่ 2) จริง
+
+- **ตารางใหม่:** `RegisterGroup` (1 กลุ่ม = 1 worksheet: part, label, pageStart, pageEnd, orderIndex, coverTitle) และ `RegisterPlacement` (ตำแหน่งรายการ: assetId + groupId ไม่ซ้ำ, page, orderInPage, `layoutLines` JSON string)
+- **แผ่นที่เป็นข้อมูลถาวร** — ห้าม renumber; แผ่นที่ไม่มีรายการเหลือ → ข้าม (ไม่ renumber)
+- **การเรนเดอร์ (`register-report.service.js`):** 1 หน้า = 6 แถวหัว + พื้นที่ข้อมูลคงที่ **22 แถว** (เติมแถวว่างมีเส้นตารางจนเต็มแผ่น) + แถวว่างไม่มีเส้น 1 แถว + 2 แถวลงนาม merge `A:Q`; มี manual row break ทุก block; งบข้อมูล/หน้า 412.5pt (row = จำนวนบรรทัด × 18.75pt) เกิน → HTTP 422 พร้อมบอกเลขแผ่น — 1 ตารางเต็ม 1 หน้า A4 นอนเสมอ แม้ข้อมูลไม่เต็ม; ตั้งพิมพ์ `fitToPage=true` + `fitToWidth=1` + `fitToHeight=0` (ย่อเฉพาะความกว้าง, ห้ามล็อกความสูงเพราะจะเพิกเฉย manual break)
+- **เส้นตาราง:** ใช้ `thin` สีดำ (เส้นต่อเนื่อง) ทุกเส้น และ **normalize ให้แต่ละขอบมีเส้นเดียว** — `border-right` ทุกคอลัมน์ + `border-left` เฉพาะคอลัมน์ 1 (ห้ามมี left+right ซ้ำที่ขอบเดียวกัน เพราะจะทำให้ preview เห็นบางเส้นหนากว่าอื่น); แถวกลุ่มเลขช่องมี `border-top` และ `header2`/แถวข้อมูลสุดท้ายมี `border-bottom`
+- **ไฮไลท์ "ชำรุด":** ถ้าข้อความในคอลัมน์ 12 (หมายเหตุ/ผู้ใช้ครุภัณฑ์) มีคำว่า `ชำรุด` (แม้อยู่ในประโยคยาว) → พื้นหลังสีแดง `FFFF0000` + ตัวอักษรสีดำ; ใช้เฉพาะคอลัมน์ 12 และต้องแสดงเหมือนกันในหน้า preview `/reports`
+- **บรรทัดเดิม:** ใช้ `layoutLines` จากต้นฉบับ (คอลัมน์ 2–12) ถ้าไม่มีจึง wrap จากข้อมูล DB (คอลัมน์ 1 วันที่ format จาก DB เสมอ)
+- **ปก:** inject text box จาก template กลับด้วย jszip (ExcelJS ไม่รองรับ) — กลุ่มแรกใช้ `drawing1` (เปลี่ยน "(ส่วนที่ 2)" → "(ส่วนที่ 1)" ตาม part) และส่วนที่ 2 กลุ่มที่ชื่อมี "วิทยุ อส." ใช้ `drawing2` (`ส่วนบำรุงรักษา (ส่วนกลาง)(วิทยุ อส.)`) พร้อมเว้น 33 แถวปก
+- **การพิมพ์:** A4 นอน (`paperSize 9`) + `fitToPage=true` + `fitToWidth=1` + `fitToHeight=0` (ย่อเฉพาะความกว้าง) + manual row break — Excel ยังเคารพ manual break; ห้ามตั้ง `fitToHeight > 0` เพราะจะเพิกเฉย break และตัดตารางกลางหน้า — 1 block = 1 หน้ากระดาษเสมอ แม้ข้อมูลไม่เต็ม
+- **ฟอนต์:** ข้อความในเซลล์ `TH SarabunIT๙` 14; **ห้ามแก้ฟอนต์ Normal (font 0) ของ template (`CordiaUPC` 14)** เพราะ Excel ใช้ฟอนต์ Normal คำนวณความกว้างคอลัมน์ (ถ้าเปลี่ยน คอลัมน์จะกว้างขึ้นจนพิมพ์ออก 2 หน้ากว้าง); printArea `A1:Q{last}`
+- **ชื่อไฟล์:** `03 {fiscalYear} สบร. (บำรุงรักษา) ส่วนที่ 1.xlsx` / `04 ... ส่วนที่ 2.xlsx`
+- **API endpoints:**
+  - `GET /api/reports/export-book?part=1|2&fiscalYear=` — ดาวน์โหลดเล่มเต็ม (ADMIN, ASSET_MANAGER); ไม่มี part → 400
+  - `GET /api/register/groups?part=` — รายการกลุ่ม + จำนวนรายการ/แผ่นว่าง
+  - `GET /api/register/groups/:id/pages` — หน้าและรายการในกลุ่ม
+  - `POST/PATCH/DELETE /api/register/groups` — จัดการกลุ่ม
+  - `PATCH /api/register/placements/:id` — ย้ายแผ่นที่/แก้ layoutLines
+  - `POST /api/register/groups/:id/pages` — แทรกแผ่นกลาง (เลื่อนแผ่นที่ ≥ เป้าหมายขึ้น 1 ทั้งเล่ม)
+  - `POST /api/register/assign-unplaced` — นำรายการที่ยังไม่ถูกจัดเข้าเล่มต่อท้ายกลุ่มสุดท้าย
+- **Seed:** `npm run register:seed -- --force --create-missing` อ่าน `backend/templates/source/03*.xlsx` + `04*.xlsx` → สร้างกลุ่ม/ตำแหน่ง/Asset ที่ขาด (idempotent) + `prisma/seed-unmatched.csv` สำหรับรายการที่ไม่มีเลขครุภัณฑ์
+- **Golden test:** `npm run report:golden` เทียบไฟล์ที่ render กับต้นฉบับเชิงความหมายต่อแผ่น
+- **หน้าเว็บ:** `/reports/layout` (`BookLayoutPage.jsx`, ADMIN/ASSET_MANAGER) และหน้า `/reports` มีตัวเลือกส่วนที่ 1/2 (ค่าเริ่มต้น = ส่วนที่ 1) โดยส่งออกเป็นเล่มเต็มเท่านั้น (ตัวกรองใช้แค่ preview)
+
+### ขอบเขตที่ 3.6: นำเข้าไฟล์แบบทะเบียนครุภัณฑ์ (Import Excel)
 - **API endpoints** (`/api/imports`, สิทธิ์ ADMIN + ASSET_MANAGER, ไฟล์ .xlsx ≤ 10 MB ผ่าน multer memory storage):
-  - `POST /api/imports/preview` — แกะไฟล์เพื่อแสดงตัวอย่าง (ไม่เขียน DB)
-  - `POST /api/imports/commit` — แกะไฟล์แล้ว upsert ลง DB จริง
-- **Parser (`backend/src/services/import.service.js`):**
-  - แกะทุก sheet ที่ตรวจพบฟอร์มทะเบียน (จุดเริ่มหน้า = คอลัมน์ A ขึ้นต้น "แบบทะเบียนครุภัณฑ์"; จบตาราง = แถว "(ลงชื่อ"/"ผู้ตรวจสอบ")
+  - `POST /api/imports/preview` — multipart: `file`, `part` (1|2), `replaceGroups` (true/false) → แกะ+วางแผนเล่ม (ไม่เขียน DB)
+  - `POST /api/imports/commit` — ฟิลด์เดียวกัน → เขียน Asset + โครงเล่มใน `prisma.$transaction` เดียว (สำเร็จทั้งหมดหรือไม่เขียนอะไรเลย)
+- **Parser:** ใช้ `register-parse.service.js` ตัวเดียวกับ seed (ห้ามมี parser ซ้ำ) — ได้กลุ่ม/แผ่นที่จริง/`layoutLines` บรรทัดเดิม (คอลัมน์ 2–12)
+  - ข้าม sheet ที่ซ่อน และ sheet ชื่อขึ้นต้น `ตัดโอน` (กติกาเดียวกับ seed)
+  - จุดเริ่มหน้า = คอลัมน์ A ขึ้นต้น "แบบทะเบียนครุภัณฑ์"; จบตาราง = แถว "(ลงชื่อ"/"ผู้ตรวจสอบ"
   - ข้ามแถวระบบ: "แผ่นที่ N", "ส่วนราชการ", กลุ่มเลขช่อง `(4)(5)...`, หัวตาราง (เริ่ม "วัน เดือน ปี" แล้วข้ามแถวที่มี ≥2 keyword หัวตารางต่อเนื่อง)
-  - แถวที่คอลัมน์ A มีวันที่ = เริ่มรายการใหม่เสมอ (แถวต่อเนื่องไม่มีวันที่ในคอลัมน์ A); แถวอื่น (คอลัมน์ A ว่าง) = แถวต่อเนื่อง → เติมลงรายการเดิม; เซลล์ `"` (เหมือนแถวบน) ไม่เติมซ้ำ
-  - วันที่: รับทั้ง Date object และข้อความไทย ทั้งแบบมี/ไม่มีช่องว่างก่อนปี ("19 ธ.ค. 32" และ "1 ต.ค.2539"; พ.ศ. 2 หลัก ≤69 → 25xx; 4 หลัก <2400 → ค.ศ.+543)
-  - ราคา: "2,700.-" / "2,621.50.-" / 2682194.66 ทั้งหมด parse ได้
-  - หัวฟอร์ม: ประเภท (2) แยกหลายชื่อด้วย `,`/`…`, ชนิด (3) เลือกโดย match กับชื่อครุภัณฑ์, หน่วยงาน (1) แยก locationHint/agency ด้วยช่องว่าง ≥2 ช่อง
-  - สถานะจากข้อความช่อง "หมายเหตุ/ผู้ใช้ครุภัณฑ์" (คอลัมน์ 12) เท่านั้น ไม่ใช้หัวเรื่อง sheet: มี "ชำรุด/ทอดตลาด/จำหน่าย" → DISPOSED, "ส่งซ่อม/ซ่อม" → REPAIRING, ไม่มี → ACTIVE
-- **กฎการบันทึก:** upsert ตาม `assetNumber` (มีอยู่ → update, ไม่มี → create); เลขซ้ำในไฟล์เดียวกัน → เติม `-2`, `-3` ท้ายเลข; ประเภท/ชนิด/สถานที่ไม่พบ → สร้างใหม่ (Category.code เว้นว่าง); รายการไม่มีชื่อ/เลขครุภัณฑ์ → ข้ามพร้อม warning
-- **หน้าเว็บ:** `/imports` (หน้า "นำเข้าไฟล์ Excel" ใน Sidebar เฉพาะ ADMIN/ASSET_MANAGER) — อัปโหลด → ตัวอย่างรายการ → ยืนยัน → สรุปผล (เพิ่ม/อัปเดต/ผิดพลาด/สิ่งที่สร้างใหม่)
+  - แถวที่คอลัมน์ A มีค่า = เริ่มรายการใหม่; แถวต่อเนื่อง (A ว่าง) = เติมลงรายการเดิม; เซลล์ `"` ไม่เติมซ้ำ
+  - วันที่: Date object หรือข้อความไทย ("19 ธ.ค. 32" และ "1 ต.ค.2539"; พ.ศ. 2 หลัก ≤69 → 25xx; 4 หลัก <2400 → ค.ศ.+543)
+  - ราคา: "2,700.-" / "2,621.50.-" / 2682194.66 parse ได้
+  - หัวฟอร์ม: ประเภท (2) แยกด้วย `,`/`…`, ชนิด (3) เลือกโดย match กับชื่อครุภัณฑ์, หน่วยงาน (1) แยก locationHint/agency ด้วยช่องว่าง ≥2 ช่อง
+  - สถานะจากคอลัมน์ 12 เท่านั้น (แหล่งเดียวกับไฮไลท์ "ชำรุด"): "ชำรุด/ทอดตลาด/จำหน่าย" → DISPOSED, "ส่งซ่อม/ซ่อม" → REPAIRING, ไม่มี → ACTIVE
+- **การเขียน DB:**
+  - จับคู่ Asset เดิมด้วยกฎเดียวกับ seed (`register-asset.service.js`: digits → last-12 → ชื่อตรง → ชื่อ+ราคา) ไม่เจอจึงสร้างใหม่
+  - เขียน `RegisterGroup` + `RegisterPlacement` (พร้อม `layoutLines`) เพื่อให้ export ได้ตรงต้นฉบับ; กลุ่มมีอยู่แล้ว (`part+label`) ค่าเริ่มต้น **ไม่แตะโครงเล่ม** (อัปเดตเฉพาะ Asset) — จะแทนที่ทั้งกลุ่มเมื่อ `replaceGroups=true`
+  - กลุ่มที่ไม่อยู่ในไฟล์ที่อัปโหลด → ไม่ลบ ไม่แก้
+  - เลขซ้ำในไฟล์เดียวกัน → เติม `-2`, `-3` ท้ายเลขใน DB แต่ export พิมพ์เลขเดิมจาก `layoutLines`
+  - รายการที่ต้นฉบับไม่มีเลขครุภัณฑ์ → สร้าง Asset ตัวแทนเลข `BOOK-{part}-{page}-{seq}` (คงที่, import ซ้ำได้ผลเดิม) เพื่อให้เล่มครบทุกแถว — **แต่เอกสารราชการต้องเว้นช่อง "เลขที่หรือรหัส" ว่าง** (Excel export และ preview `/reports` ไม่พิมพ์ `BOOK-…`; หน้า `/reports/layout` แสดงป้าย "ไม่มีเลข") ใช้ `backend/src/utils/assetNumber.js` เป็นแหล่งตัดสินเดียว
+  - ประเภท/ชนิด/สถานที่ไม่พบ → สร้างใหม่ และเติม `Category.code` ให้ 4 ประเภทที่รู้จัก (7440/7450/7460/7470); ชื่ออื่นปล่อย null
+  - `custodian` = null — คอลัมน์ 12 ทั้งก้อนเก็บใน `remarks` (export ใช้ `layoutLines` จึงตรงต้นฉบับ)
+  - ตรวจพื้นที่พิมพ์ 22 แถว/แผ่น (412.5pt) ก่อนเขียน DB — เกิน → HTTP 422 พร้อมเลขแผ่น
+- **หน้าเว็บ:** `/imports` (ADMIN/ASSET_MANAGER) — dropdown ส่วนที่ 1/2 (เดาจากชื่อไฟล์ 03/04), checkbox "แทนที่โครงเล่มของกลุ่มที่มีอยู่", การ์ดสรุปเล่ม (กลุ่ม/แผ่น/ตำแหน่ง + สถานะ create/replace/keep), ตารางตัวอย่าง, รายการ BOOK-…, แล้วจึงยืนยัน
+- **Test:** `npm test` — unit test ของ `register-asset.service` + integration test import ไฟล์ต้นฉบับ 2 ส่วน (คาด 6 กลุ่ม / 71 แผ่น / 161 placement) แล้ว export ได้จำนวนหน้าเท่าเดิม
 
 ### ขอบเขตที่ 4: หน้า Dashboard
 - แสดงสถิติสรุป 5 การ์ด:
@@ -160,11 +195,16 @@ Asset         ← ครุภัณฑ์ (id, assetNumber, name, serialNumber,
                  disbursementProof, changeDetails, changeDocumentRef,
                  custodian, status, remarks,
                  categoryId, equipmentTypeId, locationId)
+RegisterGroup ← กลุ่มหน้าของเล่ม (id, part, label, pageStart, pageEnd,
+                 coverTitle, orderIndex)
+RegisterPlacement ← ตำแหน่งในเล่ม (id, assetId, groupId, page,
+                 orderInPage, layoutLines) — unique (assetId, groupId)
 
 Relations:
   Asset ──→ Category       (many-to-one)
   Asset ──→ EquipmentType  (many-to-one)
   Asset ──→ Location       (many-to-one)
+  Asset ←→ RegisterPlacement ──→ RegisterGroup  (many-to-many ผ่านตารางกลาง)
 ```
 
 ---
@@ -206,11 +246,14 @@ Relations:
 |---|---|
 | `backend/prisma/schema.prisma` | เข้าใจโครงสร้างฐานข้อมูลทั้งหมด |
 | `backend/src/routes/index.js` | เข้าใจ API endpoints ทั้งหมด |
-| `backend/src/services/report.service.js` | เข้าใจ format รายงาน Excel ตามฟอร์มกองคลัง |
+| `backend/src/services/report.service.js` | เข้าใจ format รายงาน Excel ตามฟอร์มกองคลัง (legacy) |
+| `backend/src/services/register-report.service.js` | Render เล่มทะเบียน (กลุ่ม→แผ่นที่→บรรทัด) → `.xlsx` |
+| `backend/src/services/register-parse.service.js` | Parser ไฟล์ต้นฉบับ → กลุ่ม/แผ่นที่/`layoutLines` |
+| `backend/src/services/register.service.js` | CRUD โครงเล่ม + แทรกแผ่นกลาง + assign unplaced |
+| `backend/prisma/seed-register.js` | Seed โครงเล่มจาก `templates/source/03*.xlsx` / `04*.xlsx` |
 | `backend/src/utils/fiscalYear.js` | เข้าใจการคำนวณปีงบประมาณไทย (ต.ค.–ก.ย.) และ filter วันที่ |
 | `frontend/src/App.jsx` | เข้าใจ routing structure ของ frontend |
 | `frontend/src/api/axios.js` | เข้าใจ API layer setup |
 | `frontend/src/context/AuthContext.jsx` | เข้าใจ auth flow |
-| `.cursorrules` | เข้าใจ coding conventions ของโปรเจกต์ |
 | `PROJECT_STRUCTURE.md` | เข้าใจโครงสร้างไฟล์ทั้งหมด |
 

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import reportApi from '../../api/reportApi';
 import categoryApi from '../../api/categoryApi';
 import equipmentTypeApi from '../../api/equipmentTypeApi';
@@ -19,6 +20,9 @@ import {
 export const ReportExportPage = () => {
   // ปีงบประมาณดึงจากข้อมูลจริงในระบบ (พร้อมปีงบปัจจุบัน)
   const [fiscalYearOptions, setFiscalYearOptions] = useState([]);
+
+  // ส่วนของเล่มที่ต้องการส่งออก (ค่าเริ่มต้น = ส่วนที่ 1)
+  const [part, setPart] = useState(1);
 
   // Filters (export requires fiscalYear + categoryId + locationId)
   const [fiscalYear, setFiscalYear] = useState('');
@@ -122,7 +126,7 @@ export const ReportExportPage = () => {
   const missingRequiredFilters = !fiscalYear;
   const canExport = !missingRequiredFilters;
 
-  // Handle Export Excel (.xlsx only — no CSV fallback)
+  // Handle Export Excel (.xlsx only) — ส่งออก "เล่มเต็ม" ตามโครงใน DB
   const handleExport = async () => {
     if (missingRequiredFilters) {
       toast.error('กรุณาระบุปีงบประมาณก่อนส่งออก');
@@ -131,26 +135,19 @@ export const ReportExportPage = () => {
 
     setExporting(true);
     try {
-      const params = {
-        fiscalYear,
-        categoryId,
-        equipmentTypeId: equipmentTypeId || undefined,
-        locationId,
-        status: status || undefined,
-      };
-
-      const res = await reportApi.exportReport(params);
+      const res = await reportApi.exportBook({ part, fiscalYear });
       const blob = res.data || res;
       const disposition = res.headers?.['content-disposition'] || '';
       const filenameMatch = /filename\*=UTF-8''([^;]+)/i.exec(disposition);
       const fileName = filenameMatch
         ? decodeURIComponent(filenameMatch[1])
-        : `04 ${fiscalYear} สบร. (บำรุงรักษา) ส่วนที่ 2.xlsx`;
+        : `${part === 1 ? '03' : '04'} ${fiscalYear} สบร. (บำรุงรักษา) ส่วนที่ ${part}.xlsx`;
       reportApi.downloadBlob(blob, fileName);
       toast.success('ส่งออกไฟล์ Excel สำเร็จ');
     } catch (err) {
       console.error('Export failed:', err);
-      toast.error('ไม่สามารถส่งออกไฟล์ Excel ได้ กรุณาตรวจสอบเงื่อนไขแล้วลองใหม่');
+      const message = err?.response?.data?.message;
+      toast.error(message || 'ไม่สามารถส่งออกไฟล์ Excel ได้ กรุณาตรวจสอบเงื่อนไขแล้วลองใหม่');
     } finally {
       setExporting(false);
     }
@@ -190,6 +187,12 @@ export const ReportExportPage = () => {
             <p className="text-xs text-slate-500 mt-0.5">
               รายงานแบบทะเบียนครุภัณฑ์ กรมประชาสัมพันธ์ (12 คอลัมน์ตามฟอร์มราชการ)
             </p>
+            <Link
+              to="/reports/layout"
+              className="inline-block text-xs font-semibold text-blue-600 hover:text-blue-700 mt-1"
+            >
+              → จัดโครงเล่มทะเบียน (กลุ่มหน้า/แผ่นที่/บรรทัด)
+            </Link>
           </div>
         </div>
 
@@ -200,9 +203,7 @@ export const ReportExportPage = () => {
           title={
             missingRequiredFilters
               ? 'กรุณาระบุปีงบประมาณก่อนส่งออก'
-              : !canExport
-                ? 'ไม่พบข้อมูลตามเงื่อนไขที่เลือก'
-                : 'ส่งออกไฟล์ Excel (.xlsx)'
+              : 'ส่งออกเล่มทะเบียนไฟล์ Excel (.xlsx)'
           }
           className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white rounded-xl text-sm font-semibold shadow-md shadow-emerald-600/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
         >
@@ -211,7 +212,7 @@ export const ReportExportPage = () => {
           ) : (
             <>
               <IoDownloadOutline className="w-5 h-5" />
-              <span>ส่งออกไฟล์ Excel (.xlsx)</span>
+              <span>ส่งออกเล่ม (.xlsx)</span>
             </>
           )}
         </button>
@@ -224,7 +225,22 @@ export const ReportExportPage = () => {
           <span>เงื่อนไขการออกรายงาน</span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
+          {/* Part of the register book */}
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              ส่วนของเล่ม <span className="text-rose-500">*</span>
+            </label>
+            <select
+              value={part}
+              onChange={(e) => setPart(Number(e.target.value))}
+              className="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-800 font-semibold focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value={1}>ส่วนที่ 1 (ไฟล์ 03)</option>
+              <option value={2}>ส่วนที่ 2 (ไฟล์ 04)</option>
+            </select>
+          </div>
+
           {/* Fiscal Year */}
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1.5">
@@ -339,9 +355,9 @@ export const ReportExportPage = () => {
             <span className="font-bold block text-sm mb-1">
               คำอธิบายรายงานแบบทะเบียนครุภัณฑ์ (EMFRS Report)
             </span>
-            รายงานนี้สร้างไฟล์ .xlsx ตามแบบทะเบียนครุภัณฑ์ กรมประชาสัมพันธ์ จำนวน 12 คอลัมน์
-            โดยหัวรายงานจะแสดงประเภท (2), ชื่อหรือชนิดครุภัณฑ์ (3) และหน่วยงาน (1) ตามที่เลือก
-            พร้อมช่องลงนามคณะกรรมการในทุกหน้า (หน้าเว็บนี้แสดงตัวอย่างข้อมูลเท่านั้น)
+            รายงานนี้สร้างไฟล์ .xlsx เป็น “เล่มเต็ม” ตามแบบทะเบียนครุภัณฑ์ กรมประชาสัมพันธ์
+            จำนวน 12 คอลัมน์ โดยดึงโครงกลุ่มหน้า/แผ่นที่/บรรทัดจากหน้า “จัดโครงเล่มทะเบียน”
+            ส่วนตัวกรองด้านบนใช้สำหรับดูตัวอย่างข้อมูลบนเว็บเท่านั้น (ไม่กรองเล่มที่ส่งออก)
           </div>
         </div>
 
@@ -421,13 +437,16 @@ export const ReportExportPage = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {previewData.map((item, idx) => (
+                {previewData.map((item, idx) => {
+                  const remarksText = getRemarksText(item);
+                  const remarksDamaged = remarksText.includes('ชำรุด');
+                  return (
                   <tr key={item.id || idx} className="hover:bg-slate-50/80 transition-colors align-top">
                     <td className="px-3 py-3 text-slate-500 whitespace-nowrap">
                       {formatThaiDate(item.acquisitionDate)}
                     </td>
                     <td className="px-3 py-3 font-mono font-medium text-blue-600 whitespace-nowrap">
-                      {item.assetNumber || '-'}
+                      {item.isPlaceholder ? '' : item.assetNumber || '-'}
                     </td>
                     <td className="px-3 py-3 font-medium text-slate-800">
                       {item.name || '-'}
@@ -456,11 +475,15 @@ export const ReportExportPage = () => {
                     <td className="px-3 py-3 text-slate-600">
                       {item.changeDocumentRef || '-'}
                     </td>
-                    <td className="px-3 py-3 text-slate-600">
-                      {getRemarksText(item)}
+                    <td
+                      className={remarksDamaged ? 'px-3 py-3 text-black font-semibold' : 'px-3 py-3 text-slate-600'}
+                      style={remarksDamaged ? { backgroundColor: '#ff0000' } : undefined}
+                    >
+                      {remarksText}
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>

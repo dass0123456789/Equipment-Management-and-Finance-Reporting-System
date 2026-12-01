@@ -19,6 +19,7 @@ import LocationListPage from './pages/locations/LocationListPage';
 import UserListPage from './pages/users/UserListPage';
 import QRCodePage from './pages/qrcode/QRCodePage';
 import ReportExportPage from './pages/reports/ReportExportPage';
+import BookLayoutPage from './pages/reports/BookLayoutPage';
 import ImportExcelPage from './pages/imports/ImportExcelPage';
 
 // 404 Not Found Page Component
@@ -100,6 +101,14 @@ export const App = () => {
           />
           <Route path="/qrcode" element={<QRCodePage />} />
           <Route path="/reports" element={<ReportExportPage />} />
+          <Route
+            path="/reports/layout"
+            element={
+              <ProtectedRoute roles={['ADMIN', 'ASSET_MANAGER']}>
+                <BookLayoutPage />
+              </ProtectedRoute>
+            }
+          />
           <Route path="/imports" element={<ImportExcelPage />} />
         </Route>
 

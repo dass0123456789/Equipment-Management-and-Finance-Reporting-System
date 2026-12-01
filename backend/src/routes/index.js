@@ -8,6 +8,7 @@ const locationRoutes = require('./location.routes');
 const qrCodeRoutes = require('./qrcode.routes');
 const reportRoutes = require('./report.routes');
 const importRoutes = require('./import.routes');
+const registerRoutes = require('./register.routes');
 
 const router = express.Router();
 
@@ -30,5 +31,6 @@ router.use('/locations', locationRoutes);
 router.use('/qrcode', qrCodeRoutes);
 router.use('/reports', reportRoutes);
 router.use('/imports', importRoutes);
+router.use('/register', registerRoutes);
 
 module.exports = router;

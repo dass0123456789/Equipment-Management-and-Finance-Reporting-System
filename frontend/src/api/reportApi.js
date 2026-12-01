@@ -29,6 +29,17 @@ export const reportApi = {
   },
 
   /**
+   * ส่งออก "เล่มทะเบียน" ตามโครงใน DB (ส่วนที่ 1 → ไฟล์ 03, ส่วนที่ 2 → ไฟล์ 04)
+   */
+  exportBook: async ({ part, fiscalYear }) => {
+    const response = await apiClient.get('/reports/export-book', {
+      params: { part, fiscalYear },
+      responseType: 'blob',
+    });
+    return response;
+  },
+
+  /**
    * Helper to trigger file download in browser
    */
   downloadBlob: (blobData, defaultFileName = 'รายงานครุภัณฑ์.xlsx') => {

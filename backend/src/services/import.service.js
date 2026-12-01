@@ -1,362 +1,59 @@
 /**
- * Import Service — อัปโหลดไฟล์แบบทะเบียนครุภัณฑ์ (.xlsx) แล้วแกะข้อมูลลงฐานข้อมูล
+ * Import Service — อัปโหลดไฟล์แบบทะเบียนครุภัณฑ์ (.xlsx) แล้วเขียนลงฐานข้อมูล
  *
- * รองรับไฟล์จริงของกรมประชาสัมพันธ์ซึ่งมีลักษณะ:
- * - หลาย sheet ต่อไฟล์ (แบ่งตามช่วงเลขทะเบียน เช่น "1-4 ครุภัณฑ์ในส่วน", "5-39 วิทยุ อส.")
- * - 1 sheet = หลายหน้าฟอร์ม (แบ่งด้วยแถวที่ขึ้นต้นด้วย "แบบทะเบียนครุภัณฑ์")
- * - ข้อมูล 1 รายการ = หลายแถว (ชื่อ/เลขที่เอกสาร/หมายเลข ต่อเนื่องในแถวถัดไป
- *   โดยแถวต่อเนื่องจะว่างที่คอลัมน์ วันที่ (A))
- * - วันที่ 2 รูปแบบ: ข้อความไทย ("19 ธ.ค. 32") หรือ Date object ของ Excel
- * - ราคา 2 รูปแบบ: "2,700.-" (ข้อความ) หรือ 2682194.66 (ตัวเลข)
+ * หลักการ (ต้องสอดคล้องกับ export และ seed):
+ * - ใช้ parser เดียวกับ seed (`register-parse.service.js`) → ได้กลุ่ม/แผ่นที่/บรรทัดเดิม
+ * - เขียนทั้ง Asset และโครงเล่ม (RegisterGroup + RegisterPlacement + layoutLines)
+ *   เพื่อให้ export ออกมาได้ตรงต้นฉบับ
+ * - กลุ่มที่ชื่อเดียวกันมีอยู่แล้ว: ค่าเริ่มต้น "ไม่อัปเดตโครงเล่ม" (อัปเดตเฉพาะ Asset)
+ *   จะแทนที่ทั้งกลุ่มเมื่อผู้ใช้เลือก replaceGroups = true
+ * - ตรวจพื้นที่พิมพ์ 22 แถว/แผ่นก่อนเขียน DB (เกิน → 422 พร้อมเลขแผ่น)
+ * - commit ทั้งไฟล์ใน transaction เดียว (สำเร็จทั้งหมดหรือไม่เขียนอะไรเลย)
  */
-const ExcelJS = require('exceljs');
 const prisma = require('../utils/prisma');
+const { parseRegisterWorkbook } = require('./register-parse.service');
+const {
+  digitsOf,
+  cleanCell,
+  buildAssetIndex,
+  pickCandidate,
+  createRefResolver,
+  buildAssetFieldsFromItem,
+  placeholderAssetNumber,
+  itemLineCount,
+} = require('./register-asset.service');
 
-const THAI_MONTHS = [
-  { re: /^ม\.?ค\.?|มกราคม/, m: 1 },
-  { re: /^ก\.?พ\.?|กุมภาพันธ์/, m: 2 },
-  { re: /^มี\.?ค\.?|มีนาคม/, m: 3 },
-  { re: /^เม\.?ย\.?|เมษายน/, m: 4 },
-  { re: /^พ\.?ค\.?|พฤษภาคม/, m: 5 },
-  { re: /^มิ\.?ย\.?|มิถุนายน/, m: 6 },
-  { re: /^ก\.?ค\.?|กรกฎาคม/, m: 7 },
-  { re: /^ส\.?ค\.?|สิงหาคม/, m: 8 },
-  { re: /^ก\.?ย\.?|กันยายน/, m: 9 },
-  { re: /^ต\.?ค\.?|ตุลาคม/, m: 10 },
-  { re: /^พ\.?ย\.?|พฤศจิกายน/, m: 11 },
-  { re: /^ธ\.?ค\.?|ธันวาคม/, m: 12 },
-];
+const DATA_ROWS_PER_PAGE = 22; // ต้องตรงกับ register-report.service.js (PAGE_BODY_PT = 412.5pt)
+const VALID_PARTS = [1, 2];
 
-/** เก็บค่า cell เป็นข้อความ (รองรับ richText) */
-function cellText(cell) {
-  const v = cell.value;
-  if (v == null) return '';
-  if (v instanceof Date) return { __date: v };
-  if (typeof v === 'object' && v.richText) return v.richText.map((x) => x.text).join('').trim();
-  return String(v).trim();
-}
-
-/** แปลงข้อความวันที่ไทย "19 ธ.ค. 32" / "22 มิ.ย.59" / "1 ต.ค.2539" เป็น Date */
-function parseThaiDateText(text) {
-  // รับทั้งแบบมี/ไม่มีช่องว่างระหว่างเดือนกับปี ("ธ.ค. 32" และ "ต.ค.2539")
-  const m = text.match(/^(\d{1,2})\s+([^\d]+?)(\d{2,4})?\s*$/);
-  if (!m) return null;
-  const day = parseInt(m[1], 10);
-  const monthTok = m[2].replace(/[\s.]+$/, '').replace(/\.$/, '');
-  const yearPart = m[3] || '';
-  const month = THAI_MONTHS.find((t) => t.re.test(monthTok));
-  if (!month) return null;
-  let year = parseInt(yearPart, 10);
-  if (Number.isNaN(year)) return null;
-  if (year < 100) {
-    // พ.ศ. 2 หลัก: 32 → 2532 (ปัจจุบัน+เล็กน้อย), หลักการ ≤ 69 → 25xx
-    year = year <= 69 ? 2500 + year : 2400 + year;
-  } else if (year < 2400) {
-    year += 543; // ค.ศ. 4 หลัก → พ.ศ.
+function normalizePart(part) {
+  const value = Number(part);
+  if (part === undefined || part === null || part === '') return 1;
+  if (!VALID_PARTS.includes(value)) {
+    const error = new Error('ส่วนของเล่มต้องเป็น 1 หรือ 2 เท่านั้น');
+    error.statusCode = 400;
+    throw error;
   }
-  if (day < 1 || day > 31 || month.m < 1 || month.m > 12) return null;
-  const date = new Date(Date.UTC(year - 543, month.m - 1, day));
-  return Number.isNaN(date.getTime()) ? null : date;
+  return value;
 }
 
-/** แปลงค่าวันที่จาก cell (Date object หรือข้อความไทย) */
-function parseCellDate(cell) {
-  const v = cell.value;
-  if (v instanceof Date) return v;
-  const text = typeof v === 'string' ? v.trim() : cellText(cell);
-  if (!text || text === '-') return null;
-  return parseThaiDateText(text);
+function normalizeReplaceGroups(value) {
+  return value === true || value === 'true' || value === '1' || value === 1;
 }
 
-/** แปลงราคา "2,700.-" / "2,621.50.-" / 2682194.66 เป็นตัวเลข */
-function parsePrice(cell) {
-  const v = cell.value;
-  if (v == null) return null;
-  if (typeof v === 'number') return v > 0 ? v : null;
-  let text = String(v).trim().replace(/\s|บาท/g, '');
-  if (!text || text === '-') return null;
-  text = text.replace(/\.-+$/, '').replace(/\.+$/, '').replace(/,/g, '');
-  const num = parseFloat(text);
-  return Number.isFinite(num) && num > 0 ? num : null;
-}
-
-function clean(value) {
-  if (value == null) return null;
-  const t = String(value).trim();
-  // '"' = เครื่องหมาย "เหมือนแถวบน" ในไฟล์จริง — ไม่ใช่ข้อมูล
-  if (!t || t === '-' || /^["””']{1,2}$/.test(t)) return null;
-  return t;
-}
-
-/**
- * สถานะครุภัณฑ์จากข้อความช่อง "หมายเหตุ/ผู้ใช้ครุภัณฑ์" (คอลัมน์ 12)
- * มี "ชำรุด / ทอดตลาด / จำหน่าย" → DISPOSED, "ส่งซ่อม / ซ่อม" → REPAIRING, ไม่มี → ACTIVE
- */
-function statusFromRemarks(remarks) {
-  const text = remarks || '';
-  if (/ชำรุด|ทอดตลาด|จำหน่าย/.test(text)) return 'DISPOSED';
-  if (/ส่งซ่อม|ซ่อม/.test(text)) return 'REPAIRING';
-  return 'ACTIVE';
-}
-
-/**
- * ตรวจว่าแถวเป็น "จุดเริ่มหน้าฟอร์ม" — คอลัมน์ A ขึ้นต้นด้วย "แบบทะเบียนครุภัณฑ์"
- */
-function isPageStart(text) {
-  return text.startsWith('แบบทะเบียนครุภัณฑ์');
-}
-
-/**
- * ตรวจว่าแถวเป็นแถวลงนาม/ผู้ตรวจสอบ (จุดจบของตารางข้อมูล)
- */
-function isSignatureRow(text) {
-  return text.includes('(ลงชื่อ') || text.includes('ผู้ตรวจสอบ');
-}
-
-/** ตรวจว่ามีข้อความใดในคอลัมน์ 1–12 ของแถว ตรงกับ keyword */
-function rowTextsInclude(row, keyword) {
-  for (let c = 1; c <= 12; c += 1) {
-    const t = cellText(row.getCell(c));
-    if (typeof t === 'string' && t.includes(keyword)) return true;
-  }
-  return false;
-}
-
-/** ตรวจว่าเป็นแถวกลุ่มเลขช่อง เช่น "(4)", "(5)", "(6)" (ไม่มีข้อมูลจริง) */
-function isGroupRow(row) {
-  let count = 0;
-  for (let c = 1; c <= 12; c += 1) {
-    const t = cellText(row.getCell(c));
-    if (typeof t !== 'string' || !t) continue;
-    if (!/^\(\d{1,2}\)$/.test(t)) return false;
-    count += 1;
-  }
-  return count >= 1;
-}
-
-const HEADER_KEYWORD_RE = /(รหัส|ราคาต่อ|หน่วย\(บาท\)|ได้มา|เอกสาร|การจ่าย|เปลี่ยนแปลง|และทะเบียน|ขนาดและลักษณะ|เลขที่หรือ|หมายเลข|ยี่ห้อ\s*ชนิด|ใช้ประจำที่|หลักฐาน|รายการ|หมายเหตุ|หมายหตุ|ผู้ใช้ครุภัณฑ์)/;
-
-/** นับจำนวน cell ที่ตรง keyword ของหัวตาราง */
-function countHeaderKeywords(row) {
-  let count = 0;
-  for (let c = 1; c <= 12; c += 1) {
-    const t = cellText(row.getCell(c));
-    if (typeof t === 'string' && HEADER_KEYWORD_RE.test(t)) count += 1;
-  }
-  return count;
-}
-
-/** ตรวจแถวหัวตารางแถวแรก "วัน เดือน ปี" */
-function isTableHeaderRow(text) {
-  return text.replace(/\s/g, '').startsWith('วันเดือนปี');
-}
-
-/** แยกข้อความหัวฟอร์ม "ประเภท (2)….ครุภัณฑ์สำนักงาน" → รายการชื่อประเภท */
-function extractCategoryNames(text) {
-  let t = text.replace(/ประเภท\s*\(2\)/, '').replace(/^[\s.…]+/, '').replace(/[\s.…]+$/, '');
-  if (!t) return [];
-  // ต้นแบบใช้จุดไข่ปลา '….' คั่นชื่อหลายประเภท เช่น "ครุภัณฑ์ไฟฟ้าและวิทยุ ,ครุภัณฑ์สำนักงาน"
-  return t
-    .split(/[,،]/)
-    .map((s) => s.replace(/^[\s.…]+/, '').replace(/[\s.…]+$/, '').trim())
-    .filter(Boolean);
-}
-
-/** แยกข้อความหัวฟอร์ม "ชื่อหรือชนิดครุภัณฑ์ (3)  ปั๊มลม,บันได" → รายการชนิด */
-function extractEquipmentTypes(text) {
-  let t = text.replace(/ชื่อหรือชนิดครุภัณฑ์\s*\(3\)/, '').trim();
-  if (!t) return [];
-  return t
-    .split(/[,،]/)
-    .map((s) => s.replace(/^[\s.…]+/, '').replace(/[\s.…]+$/, '').trim())
-    .filter(Boolean);
-}
-
-/**
- * หน่วยงาน (1): "ฝบพ./สบพ    สำนักส่งเสริมและพัฒนางานเทคนิค"
- * → { locationHint: "ฝบพ./สบพ", agency: "สำนักส่งเสริมและพัฒนางานเทคนิค" }
- * ถ้ามีข้อความเดียว → ทั้งหมดเป็น agency (location ใช้จากคอลัมน์ ใช้ประจำที่)
- */
-function extractAgency(text) {
-  const t = text.replace(/หน่วยงาน\s*\(1\)/, '').replace(/^[\s.…]+/, '').trim();
-  if (!t) return { locationHint: null, agency: null };
-  const parts = t.split(/\s{2,}/).map((s) => s.trim()).filter(Boolean);
-  if (parts.length >= 2) {
-    return { locationHint: parts[0], agency: parts.slice(1).join(' ') };
-  }
-  return { locationHint: null, agency: parts[0] || null };
-}
-
-/**
- * แกะไฟล์ .xlsx ทั้งหมด → รายการ record + warnings (ไม่เขียน DB)
- */
-async function parseWorkbook(buffer) {
-  const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(buffer);
-
-  const records = [];
-  const warnings = [];
-  const sheets = [];
-
-  for (const worksheet of workbook.worksheets) {
-    if (!worksheet || worksheet.rowCount === 0) continue;
-    let sheetsUsed = false;
-    let inPage = false;
-    let pageMeta = null;
-    let current = null;
-    let headerMode = false;
-
-    const flush = () => {
-      if (!current) return;
-      const name = clean(current.name);
-      const assetNumber = clean(current.assetNumber);
-      if (!name) {
-        warnings.push(`แถวใน "${worksheet.name}" แผ่นที่ ${current.sheet} ไม่มีชื่อครุภัณฑ์ — ข้าม`);
-      } else if (!assetNumber) {
-        warnings.push(`"${name.slice(0, 40)}" ไม่มีเลขที่หรือรหัสครุภัณฑ์ — ข้าม`);
-      } else {
-        records.push({
-          ...current,
-          name,
-          assetNumber,
-          status: statusFromRemarks(current.remarks),
-        });
-      }
-      current = null;
-    };
-
-    for (let r = 1; r <= worksheet.rowCount; r += 1) {
-      const row = worksheet.getRow(r);
-      const colA = cellText(row.getCell(1));
-      const text = typeof colA === 'string' ? colA : '';
-
-      if (isPageStart(text)) {
-        flush();
-        inPage = true;
-        headerMode = false;
-        pageMeta = { sheet: worksheet.name, categories: [], equipmentTypes: [], agency: null, locationHint: null };
-        sheetsUsed = true;
-        continue;
-      }
-      if (!inPage) continue;
-      if (isSignatureRow(text)) {
-        flush();
-        inPage = false;
-        continue;
-      }
-
-      // ข้ามแถวระบบของฟอร์ม: "แผ่นที่ N" / "ส่วนราชการ กรมประชาสัมพันธ์"
-      if (text.startsWith('แผ่นที่')) continue;
-      if (rowTextsInclude(row, 'ส่วนราชการ')) continue;
-
-      // แถวกลุ่มเลขช่อง "(4) (5) (6)..." — ไม่ใช่ข้อมูล
-      if (isGroupRow(row)) {
-        headerMode = false;
-        continue;
-      }
-
-      // หัวตาราง: เริ่มที่แถว "วัน เดือน ปี" แล้วข้ามแถวต่อเนื่องที่ยังเป็นคำหัวตาราง
-      if (isTableHeaderRow(text)) {
-        headerMode = true;
-        continue;
-      }
-      if (headerMode) {
-        if (countHeaderKeywords(row) >= 2) continue;
-        headerMode = false; // แถวนี้เป็นข้อมูลจริง — ประมวลผลต่อด้านล่าง
-      }
-
-      // หัวฟอร์ม: ประเภท (2) / ชนิด (3) / หน่วยงาน (1) — คอลัมน์ A ว่างหรือมีข้อความ
-      const rowTexts = [];
-      for (let c = 1; c <= 12; c += 1) {
-        const t = cellText(row.getCell(c));
-        rowTexts.push(typeof t === 'string' ? t : '');
-      }
-      const categoryCell = rowTexts.find((t) => t.includes('ประเภท') && t.includes('(2)'));
-      const typeCell = rowTexts.find((t) => t.includes('ชื่อหรือชนิดครุภัณฑ์'));
-      const agencyCell = rowTexts.find((t) => t.includes('หน่วยงาน') && t.includes('(1)'));
-      if (categoryCell || typeCell || agencyCell) {
-        if (categoryCell) pageMeta.categories = extractCategoryNames(categoryCell);
-        if (typeCell) pageMeta.equipmentTypes = extractEquipmentTypes(typeCell);
-        if (agencyCell) {
-          const { locationHint, agency } = extractAgency(agencyCell);
-          pageMeta.agency = agency;
-          pageMeta.locationHint = locationHint;
-        }
-        continue;
-      }
-
-      const dateVal = parseCellDate(row.getCell(1));
-      const code = clean(cellText(row.getCell(2)));
-      const namePart = clean(cellText(row.getCell(3)));
-      const anyData = rowTexts.some((t) => t);
-      if (!anyData) continue;
-
-      // แถวที่คอลัมน์ A มีวันที่ = เริ่มรายการใหม่เสมอ (แถวต่อเนื่องไม่มีวันที่ในคอลัมน์ A)
-      // ปิดรายการเดิมก่อน — กันข้อมูลรายการถัดไป (เช่น เสาอากาศที่ไม่มีเลขครุภัณฑ์) ต่อท้ายรายการเดิม
-      if (current && dateVal) {
-        flush();
-      }
-
-      if (!current) {
-        // เริ่มรายการใหม่: ต้องมีวันที่หรือเลขครุภัณฑ์
-        if (!dateVal && !code && !namePart) continue;
-        current = {
-          sheet: worksheet.name,
-          acquisitionDate: dateVal,
-          assetNumber: code || '',
-          name: namePart || '',
-          serialNumber: clean(cellText(row.getCell(4))),
-          price: parsePrice(row.getCell(5)),
-          acquisitionMethod: clean(cellText(row.getCell(6))),
-          documentRef: clean(cellText(row.getCell(7))),
-          locationText: clean(cellText(row.getCell(8))),
-          disbursementProof: clean(cellText(row.getCell(9))),
-          changeDetails: clean(cellText(row.getCell(10))),
-          changeDocumentRef: clean(cellText(row.getCell(11))),
-          remarks: clean(cellText(row.getCell(12))),
-          categories: pageMeta.categories,
-          equipmentTypes: pageMeta.equipmentTypes,
-          agency: pageMeta.agency,
-          locationHint: pageMeta.locationHint,
-        };
-        continue;
-      }
-
-      // แถวต่อเนื่อง — เติมลงรายการเดิม (คอลัมน์ A มักว่าง แต่ cell G อาจมีวันที่ลว. เป็นส่วนของเอกสาร)
-      // เซลล์ที่เป็นเครื่องหมาย " (หมายถึง เหมือนแถวบน) ไม่ต้องเติมซ้ำ
-      if (code) current.assetNumber = `${current.assetNumber}${code}`;
-      if (namePart) current.name = current.name ? `${current.name} ${namePart}` : namePart;
-      const serialPart = clean(cellText(row.getCell(4)));
-      if (serialPart) current.serialNumber = current.serialNumber ? `${current.serialNumber} ${serialPart}` : serialPart;
-      const docPart = clean(cellText(row.getCell(7)));
-      if (docPart) current.documentRef = current.documentRef ? `${current.documentRef} ${docPart}` : docPart;
-      const locPart = clean(cellText(row.getCell(8)));
-      if (locPart && locPart !== current.locationText) {
-        current.locationText = current.locationText ? `${current.locationText} ${locPart}` : locPart;
-      }
-      const proofPart = clean(cellText(row.getCell(9)));
-      if (proofPart) current.disbursementProof = current.disbursementProof ? `${current.disbursementProof} ${proofPart}` : proofPart;
-      const changePart = clean(cellText(row.getCell(10)));
-      if (changePart) current.changeDetails = current.changeDetails ? `${current.changeDetails} ${changePart}` : changePart;
-      const changeDocPart = clean(cellText(row.getCell(11)));
-      if (changeDocPart) current.changeDocumentRef = current.changeDocumentRef ? `${current.changeDocumentRef} ${changeDocPart}` : changeDocPart;
-      const remarkPart = clean(cellText(row.getCell(12)));
-      if (remarkPart) current.remarks = current.remarks ? `${current.remarks} ${remarkPart}` : remarkPart;
-      if (!current.acquisitionDate && dateVal) current.acquisitionDate = dateVal;
-      if (current.price == null) {
-        const p = parsePrice(row.getCell(5));
-        if (p != null) current.price = p;
-      }
-      if (!current.acquisitionMethod) {
-        const m = clean(cellText(row.getCell(6)));
-        if (m) current.acquisitionMethod = m;
-      }
-    }
-    flush();
-    if (sheetsUsed) sheets.push(worksheet.name);
+/** วิเคราะห์ไฟล์: แกะ + ตรวจพื้นที่พิมพ์ + เติมเลขครุภัณฑ์ที่มี suffix ให้แต่ละ item */
+async function analyzeWorkbook(buffer, { part }) {
+  let parsed;
+  try {
+    parsed = await parseRegisterWorkbook(buffer);
+  } catch (error) {
+    const parseError = new Error('ไม่สามารถอ่านไฟล์ Excel ได้ กรุณาตรวจสอบว่าเป็นไฟล์ .xlsx ที่ไม่เสียหาย');
+    parseError.statusCode = 400;
+    throw parseError;
   }
 
-  if (records.length === 0) {
+  const groups = parsed.groups || [];
+  if (groups.length === 0) {
     const error = new Error(
       'ไม่พบข้อมูลแบบทะเบียนครุภัณฑ์ในไฟล์ — กรุณาตรวจสอบว่าเป็นไฟล์แบบทะเบียนครุภัณฑ์ (.xlsx) ตามฟอร์มกรมประชาสัมพันธ์'
     );
@@ -364,182 +61,402 @@ async function parseWorkbook(buffer) {
     throw error;
   }
 
-  return { records, warnings, sheets };
-}
-
-/**
- * จับคู่/สร้างข้อมูลอ้างอิง (Category, EquipmentType, Location) ให้ครบก่อนเขียน Asset
- */
-async function resolveReferences(records, context) {
-  const createdRefs = { categories: [], equipmentTypes: [], locations: [] };
-
-  for (const record of records) {
-    // Category — match ตามชื่อ, ไม่พบ → สร้างใหม่ (code เว้นว่าง)
-    if (record.categoryId) continue;
-    const catName = (record.categories && record.categories[0]) || 'ไม่ระบุประเภท';
-    let category = context.categoryCache.get(catName);
-    if (!category) {
-      category = await prisma.category.findFirst({ where: { name: catName } });
-      if (!category) {
-        category = await prisma.category.create({ data: { name: catName } });
-        createdRefs.categories.push(catName);
+  const overflow = [];
+  for (const group of groups) {
+    for (const page of group.pages) {
+      const lines = page.items.reduce((sum, item) => sum + itemLineCount(item), 0);
+      if (lines > DATA_ROWS_PER_PAGE) {
+        overflow.push({ page: page.page, label: group.label, lines });
       }
-      context.categoryCache.set(catName, category);
     }
-    record.categoryId = category.id;
-
-    // EquipmentType — เลือกจากหัวฟอร์ม (3) โดยหาชื่อที่ปรากฏในชื่อครุภัณฑ์ก่อน
-    if (record.equipmentTypeId) continue;
-    const types = record.equipmentTypes && record.equipmentTypes.length
-      ? record.equipmentTypes
-      : ['ไม่ระบุชนิด'];
-    const lowerName = record.name.toLowerCase();
-    let chosen = types.find((t) => lowerName.includes(t.toLowerCase())) || types[0];
-    let equipmentType = context.typeCache.get(chosen);
-    if (!equipmentType) {
-      equipmentType = await prisma.equipmentType.findFirst({ where: { name: chosen } });
-      if (!equipmentType) {
-        equipmentType = await prisma.equipmentType.create({ data: { name: chosen } });
-        createdRefs.equipmentTypes.push(chosen);
-      }
-      context.typeCache.set(chosen, equipmentType);
-    }
-    record.equipmentTypeId = equipmentType.id;
-
-    // Location — ใช้ค่า "ใช้ประจำที่" จากตารางเท่านั้น
-    // ช่องที่เป็น `"` (ditto) หรือว่าง → "-" (แสดงเหมือนข้อมูลว่างของช่องอื่น ไม่เดาจากหัวฟอร์ม)
-    if (record.locationId) continue;
-    const locName = record.locationText || '-';
-    let location = context.locationCache.get(locName);
-    if (!location) {
-      location = await prisma.location.findFirst({ where: { name: locName } });
-      if (!location) {
-        location = await prisma.location.create({
-          data: {
-            name: locName,
-            agency: record.agency || record.locationHint || null,
-          },
-        });
-        createdRefs.locations.push(locName);
-      }
-      context.locationCache.set(locName, location);
-    }
-    record.locationId = location.id;
+  }
+  if (overflow.length > 0) {
+    overflow.sort((a, b) => a.page - b.page);
+    const details = overflow
+      .map((item) => `แผ่นที่ ${item.page} (กลุ่ม "${item.label}") ${item.lines}/${DATA_ROWS_PER_PAGE} แถว`)
+      .join(', ');
+    const error = new Error(
+      `ข้อความเกินพื้นที่พิมพ์ต่อแผ่น — ${details} กรุณาแบ่งหน้าในไฟล์ต้นฉบับแล้วนำเข้าใหม่`
+    );
+    error.statusCode = 422;
+    error.pages = overflow.map((item) => item.page);
+    throw error;
   }
 
-  return createdRefs;
-}
-
-/**
- * แกะข้อมูล (dry-run) — สำหรับหน้า preview ก่อนยืนยัน
- * @returns {{records, warnings, sheets, duplicates}}
- */
-async function previewImport(buffer) {
-  const { records, warnings, sheets } = await parseWorkbook(buffer);
-
-  // ตรวจเลขครุภัณฑ์ซ้ำในไฟล์ (assetNumber ต้อง unique ใน DB)
-  const seen = new Map();
+  // เติมเลขครุภัณฑ์จริง (ซ้ำในไฟล์ → -2, -3) และ mark placeholder
+  const warnings = [];
   const duplicates = [];
-  for (const record of records) {
-    const existing = seen.get(record.assetNumber);
-    if (existing) {
-      duplicates.push(record.assetNumber);
-      record.assetNumberSuffix = existing + 1;
-      seen.set(record.assetNumber, existing + 1);
-    } else {
-      seen.set(record.assetNumber, 1);
+  const seen = new Map();
+
+  for (const group of groups) {
+    for (const page of group.pages) {
+      page.items.forEach((item, indexInPage) => {
+        const baseNumber = cleanCell((item.lines['2'] || []).join('').trim()) || '';
+        const placeholder = !baseNumber;
+        let assetNumber = baseNumber;
+        let isDuplicate = false;
+
+        if (placeholder) {
+          assetNumber = placeholderAssetNumber(part, page.page, indexInPage);
+        } else {
+          const count = seen.get(baseNumber) || 0;
+          seen.set(baseNumber, count + 1);
+          if (count > 0) {
+            assetNumber = `${baseNumber}-${count + 1}`;
+            isDuplicate = true;
+            duplicates.push(baseNumber);
+          }
+        }
+
+        const fields = buildAssetFieldsFromItem(item);
+        if (!fields.name) {
+          warnings.push(`กลุ่ม "${group.label}" แผ่นที่ ${page.page}: รายการไม่มีชื่อครุภัณฑ์ — ใช้เลขครุภัณฑ์แทน`);
+        }
+
+        item.__plan = { baseNumber, assetNumber, placeholder, duplicate: isDuplicate };
+      });
     }
   }
 
-  return { records, warnings, sheets, duplicates };
+  return { groups, sheets: groups.map((group) => group.sheetName), warnings, duplicates };
+}
+
+/** วางแผนกลุ่ม: create / replace / keep เมื่อเทียบกับกลุ่มที่มีอยู่ใน DB */
+async function planGroups(groups, { part, replaceGroups }, client = prisma) {
+  const existing = await client.registerGroup.findMany({
+    where: { part },
+    select: { id: true, label: true, pageStart: true, pageEnd: true, orderIndex: true, coverTitle: true },
+  });
+  const existingByLabel = new Map(existing.map((group) => [group.label, group]));
+
+  return groups.map((group) => {
+    const current = existingByLabel.get(group.label) || null;
+    const action = !current ? 'create' : replaceGroups ? 'replace' : 'keep';
+    let placementCount = 0;
+    let placeholderCount = 0;
+    let lineCount = 0;
+
+    const pages = group.pages.map((page) => {
+      const pageLines = page.items.reduce((sum, item) => sum + itemLineCount(item), 0);
+      placementCount += page.items.length;
+      lineCount += pageLines;
+      placeholderCount += page.items.filter((item) => item.__plan.placeholder).length;
+      return { page: page.page, items: page.items.length, lines: pageLines };
+    });
+
+    return {
+      label: group.label,
+      pageStart: group.pageStart,
+      pageEnd: group.pageEnd,
+      orderIndex: group.orderIndex,
+      current,
+      action,
+      pages,
+      placementCount,
+      placeholderCount,
+      lineCount,
+    };
+  });
 }
 
 /**
- * แกะ + บันทึกลงฐานข้อมูลจริง (upsert ตาม assetNumber)
+ * แกะข้อมูล (dry-run) สำหรับหน้า preview — ไม่เขียน DB
+ * @returns {{records, warnings, duplicates, sheets, part, replaceGroups, placeholders, book}}
  */
-async function commitImport(buffer) {
-  const { records, warnings, sheets, duplicates } = await previewImport(buffer);
+async function previewImport(buffer, options = {}) {
+  const part = normalizePart(options.part);
+  const replaceGroups = normalizeReplaceGroups(options.replaceGroups);
+  const { groups, sheets, warnings, duplicates } = await analyzeWorkbook(buffer, { part });
+  const planned = await planGroups(groups, { part, replaceGroups });
 
-  const context = {
-    categoryCache: new Map(),
-    typeCache: new Map(),
-    locationCache: new Map(),
-  };
-  const createdRefs = await resolveReferences(records, context);
+  // จำลองการจับคู่ Asset เดิม เพื่อบอกว่าลิสต์ไหน "จะสร้างใหม่"
+  const assets = await prisma.asset.findMany({ select: { id: true, assetNumber: true, name: true, price: true } });
+  const index = buildAssetIndex(assets);
 
-  // เลขครุภัณฑ์ที่มีอยู่ใน DB ทั้งเลขฐานและเลขที่เคยเติม suffix (เช่น "...29915-2")
-  const existingAssets = await prisma.asset.findMany({
-    where: {
-      OR: records.flatMap((r) => [
-        { assetNumber: r.assetNumber },
-        { assetNumber: { startsWith: `${r.assetNumber}-` } },
-      ]),
-    },
-    select: { assetNumber: true },
-  });
-  const existingSet = new Set(existingAssets.map((a) => a.assetNumber));
+  const records = [];
+  const placeholders = [];
+  let willCreateAssets = 0;
+  let willUpdateAssets = 0;
 
-  let created = 0;
-  let updated = 0;
-  const errors = [];
+  const plannedByLabel = new Map(planned.map((group) => [group.label, group]));
 
-  for (const record of records) {
-    const baseNumber = record.assetNumber;
-    // เลขซ้ำในไฟล์: ลำดับที่ n ของเลขเดียวกัน → "-n" ตายตัว (เช่น ลำดับที่ 2 → "-2")
-    // ทำให้ import ซ้ำหลายรอบได้ผลเหมือนเดิมเสมอ (idempotent) — รายการเดิมถูก update ไม่ใช่ create ซ้ำ
-    let assetNumber = baseNumber;
-    if (record.assetNumberSuffix) {
-      assetNumber = `${baseNumber}-${record.assetNumberSuffix}`;
-    }
-    const data = {
-      name: record.name,
-      serialNumber: record.serialNumber,
-      price: record.price != null ? record.price : null,
-      acquisitionDate: record.acquisitionDate || null,
-      acquisitionMethod: record.acquisitionMethod,
-      documentRef: record.documentRef,
-      disbursementProof: record.disbursementProof,
-      changeDetails: record.changeDetails,
-      changeDocumentRef: record.changeDocumentRef,
-      remarks: record.remarks,
-      status: record.status,
-      categoryId: record.categoryId,
-      equipmentTypeId: record.equipmentTypeId,
-      locationId: record.locationId,
-    };
-    try {
-      // upsert ทุกกรณี — เลขมีอยู่ → update, ไม่มี → create (ไม่มีทางชน unique constraint)
-      const existing = existingSet.has(assetNumber);
-      await prisma.asset.upsert({
-        where: { assetNumber },
-        update: data,
-        create: { assetNumber, ...data },
-      });
-      if (existing) {
-        updated += 1;
-      } else {
-        created += 1;
-        existingSet.add(assetNumber);
+  for (const parsedGroup of groups) {
+    const groupPlan = plannedByLabel.get(parsedGroup.label);
+    const usedAssetIds = new Set();
+    for (const page of parsedGroup.pages) {
+      for (const item of page.items) {
+        const plan = item.__plan;
+        const fields = buildAssetFieldsFromItem(item);
+        let willCreate = plan.placeholder;
+        let willUpdate = false;
+
+        if (!plan.placeholder) {
+          const matchItem = { ...item, digitsKey: digitsOf(plan.assetNumber) };
+          const candidate = pickCandidate(index, matchItem, usedAssetIds);
+          if (candidate) {
+            usedAssetIds.add(candidate.asset.id);
+            willUpdate = true;
+          } else {
+            willCreate = true;
+          }
+        }
+
+        if (willCreate) willCreateAssets += 1;
+        if (willUpdate) willUpdateAssets += 1;
+
+        if (plan.placeholder) {
+          placeholders.push({
+            groupLabel: groupPlan.label,
+            page: page.page,
+            assetNumber: plan.assetNumber,
+            name: fields.name,
+          });
+        }
+
+        records.push({
+          ...fields,
+          assetNumber: plan.assetNumber,
+          baseNumber: plan.baseNumber,
+          placeholder: plan.placeholder,
+          duplicate: plan.duplicate,
+          groupLabel: groupPlan.label,
+          page: page.page,
+          orderInPage: item.orderInPage,
+          action: groupPlan.action,
+          willCreate,
+          willUpdate,
+        });
       }
-    } catch (error) {
-      errors.push(`${assetNumber}: ${error.message}`);
     }
   }
 
-  return {
-    sheets,
-    total: records.length,
-    created,
-    updated,
-    errors,
-    warnings,
-    duplicates,
-    createdReferences: createdRefs,
+  const book = {
+    part,
+    replaceGroups,
+    groups: planned.map((group) => ({
+      label: group.label,
+      pageStart: group.pageStart,
+      pageEnd: group.pageEnd,
+      action: group.action,
+      pages: group.pages,
+      placements: group.placementCount,
+      placeholders: group.placeholderCount,
+    })),
+    summary: {
+      groups: planned.length,
+      pages: planned.reduce((sum, group) => sum + group.pages.length, 0),
+      placements: planned.reduce((sum, group) => sum + group.placementCount, 0),
+      placeholders: placeholders.length,
+      groupsCreated: planned.filter((group) => group.action === 'create').length,
+      groupsReplaced: planned.filter((group) => group.action === 'replace').length,
+      groupsKept: planned.filter((group) => group.action === 'keep').length,
+      assetsToCreate: willCreateAssets,
+      assetsToUpdate: willUpdateAssets,
+    },
   };
+
+  return { records, warnings, duplicates, sheets, part, replaceGroups, placeholders, book };
+}
+
+/** เขียน Asset (สร้างใหม่/อัปเดต) พร้อมข้อมูลอ้างอิงของแผ่นนั้น */
+async function writeAssetForItem(tx, item, meta, plan, resolver, index, usedAssetIds) {
+  const fields = buildAssetFieldsFromItem(item);
+  const categoryName = (meta.categories && meta.categories[0]) || 'ไม่ระบุประเภท';
+  const typeCandidates = meta.types || [];
+  const lowerName = (fields.name || '').toLowerCase();
+  const typeName =
+    typeCandidates.find((type) => lowerName.includes(type.toLowerCase())) ||
+    typeCandidates[0] ||
+    'ไม่ระบุชนิด';
+  const locationName = (item.lines && (item.lines['8'] || []).join(' ').trim()) || '-';
+
+  const category = await resolver.resolveCategory(categoryName);
+  const equipmentType = await resolver.resolveType(typeName);
+  const location = await resolver.resolveLocation(locationName, meta.agency);
+
+  const data = {
+    name: fields.name || plan.assetNumber,
+    serialNumber: fields.serialNumber,
+    price: fields.price,
+    acquisitionDate: fields.acquisitionDate,
+    acquisitionMethod: fields.acquisitionMethod,
+    documentRef: fields.documentRef,
+    disbursementProof: fields.disbursementProof,
+    changeDetails: fields.changeDetails,
+    changeDocumentRef: fields.changeDocumentRef,
+    remarks: fields.remarks,
+    status: fields.status,
+    categoryId: category.id,
+    equipmentTypeId: equipmentType.id,
+    locationId: location.id,
+  };
+
+  // รายการที่ต้นฉบับไม่มีเลขครุภัณฑ์ → เลขตัวแทนคงที่ (BOOK-part-page-seq)
+  if (plan.placeholder) {
+    const existing = await tx.asset.findUnique({
+      where: { assetNumber: plan.assetNumber },
+      select: { id: true },
+    });
+    const asset = existing
+      ? await tx.asset.update({ where: { id: existing.id }, data })
+      : await tx.asset.create({ data: { assetNumber: plan.assetNumber, ...data } });
+    usedAssetIds.add(asset.id);
+    return { asset, created: !existing, method: 'placeholder' };
+  }
+
+  const matchItem = { ...item, digitsKey: digitsOf(plan.assetNumber) };
+  const candidate = pickCandidate(index, matchItem, usedAssetIds);
+  if (candidate) {
+    usedAssetIds.add(candidate.asset.id);
+    const asset = await tx.asset.update({ where: { id: candidate.asset.id }, data });
+    return { asset, created: false, method: candidate.method };
+  }
+
+  const asset = await tx.asset.create({
+    data: { assetNumber: plan.assetNumber, ...data },
+  });
+  // เพิ่มลง index เพื่อให้รายการถัดไปในไฟล์เดียวกันจับคู่ได้
+  index.byDigits.set(digitsOf(asset.assetNumber), asset);
+  index.list.push({
+    asset,
+    name: String(asset.name || '').replace(/\s+/g, '').toLowerCase(),
+    price: asset.price === null || asset.price === undefined ? null : Number(asset.price),
+  });
+  usedAssetIds.add(asset.id);
+  return { asset, created: true, method: 'created' };
+}
+
+/** เก็บ layoutLines เฉพาะคอลัมน์ 2–12 (คอลัมน์ 1 render จากวันที่ใน DB) */
+function layoutLinesOf(item) {
+  const lines = {};
+  for (let column = 2; column <= 12; column += 1) {
+    const value = (item.lines && item.lines[String(column)]) || [];
+    if (value.length) lines[String(column)] = value;
+  }
+  return JSON.stringify(lines);
+}
+
+/**
+ * แกะ + บันทึกลงฐานข้อมูลจริง ทั้ง Asset และโครงเล่ม — อยู่ใน transaction เดียว
+ */
+async function commitImport(buffer, options = {}) {
+  const part = normalizePart(options.part);
+  const replaceGroups = normalizeReplaceGroups(options.replaceGroups);
+  const { groups, sheets, warnings, duplicates } = await analyzeWorkbook(buffer, { part });
+
+  return prisma.$transaction(
+    async (tx) => {
+      const planned = await planGroups(groups, { part, replaceGroups }, tx);
+      const plannedByLabel = new Map(planned.map((group) => [group.label, group]));
+
+      const assets = await tx.asset.findMany({
+        select: { id: true, assetNumber: true, name: true, price: true },
+      });
+      const index = buildAssetIndex(assets);
+      const resolver = createRefResolver(tx);
+
+      const book = {
+        groupsCreated: 0,
+        groupsReplaced: 0,
+        groupsKept: 0,
+        placementsCreated: 0,
+        placeholders: 0,
+      };
+      let created = 0;
+      let updated = 0;
+
+      for (const parsedGroup of groups) {
+        const plan = plannedByLabel.get(parsedGroup.label);
+        const usedAssetIds = new Set();
+        let groupId = null;
+
+        if (plan.action === 'keep') {
+          book.groupsKept += 1;
+        } else {
+          const groupData = {
+            part,
+            label: parsedGroup.label,
+            pageStart: parsedGroup.pageStart,
+            pageEnd: parsedGroup.pageEnd,
+            orderIndex: parsedGroup.orderIndex,
+          };
+
+          if (plan.action === 'create') {
+            const createdGroup = await tx.registerGroup.create({
+              data: { ...groupData, coverTitle: parsedGroup.coverTitle || null },
+            });
+            groupId = createdGroup.id;
+            book.groupsCreated += 1;
+          } else {
+            await tx.registerPlacement.deleteMany({ where: { groupId: plan.current.id } });
+            const updatedGroup = await tx.registerGroup.update({
+              where: { id: plan.current.id },
+              data: {
+                pageStart: groupData.pageStart,
+                pageEnd: groupData.pageEnd,
+                orderIndex: groupData.orderIndex,
+              },
+            });
+            groupId = updatedGroup.id;
+            book.groupsReplaced += 1;
+          }
+        }
+
+        for (const page of parsedGroup.pages) {
+          for (const item of page.items) {
+            const itemPlan = item.__plan;
+            const result = await writeAssetForItem(
+              tx,
+              item,
+              page.meta,
+              itemPlan,
+              resolver,
+              index,
+              usedAssetIds
+            );
+            if (result.created) created += 1;
+            else updated += 1;
+
+            // กลุ่มที่มีอยู่เดิม + ไม่ได้เลือกแทนที่ → อัปเดตเฉพาะ Asset ไม่แตะโครงเล่ม
+            if (!groupId) continue;
+
+            if (itemPlan.placeholder) book.placeholders += 1;
+
+            await tx.registerPlacement.create({
+              data: {
+                assetId: result.asset.id,
+                groupId,
+                page: page.page,
+                orderInPage: item.orderInPage,
+                layoutLines: layoutLinesOf(item),
+              },
+            });
+            book.placementsCreated += 1;
+          }
+        }
+      }
+
+      return {
+        sheets,
+        part,
+        replaceGroups,
+        total: planned.reduce((sum, group) => sum + group.placementCount, 0),
+        created,
+        updated,
+        errors: [],
+        warnings,
+        duplicates,
+        createdReferences: resolver.created,
+        book,
+      };
+    },
+    { timeout: 120000, maxWait: 15000 }
+  );
 }
 
 module.exports = {
-  parseWorkbook,
+  DATA_ROWS_PER_PAGE,
+  normalizePart,
   previewImport,
   commitImport,
 };

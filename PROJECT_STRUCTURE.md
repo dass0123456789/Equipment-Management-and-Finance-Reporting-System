@@ -21,8 +21,6 @@
 
 ```
 project/
-├── .cursorrules                    # กฎสำหรับ AI Agent (Coding Conventions)
-├── .cursorignore                   # ไฟล์ที่ไม่ต้องให้ AI อ่าน
 ├── AGENTS.md                       # บริบทโปรเจกต์สำหรับ AI Agent
 ├── PROJECT_STRUCTURE.md            # เอกสารนี้
 │
@@ -33,13 +31,16 @@ project/
 │   ├── .gitignore
 │   │
 │   ├── prisma/                     # Prisma ORM
-│   │   ├── schema.prisma           # Database schema definition
+│   │   ├── schema.prisma           # Database schema definition (รวม RegisterGroup/RegisterPlacement)
 │   │   ├── seed.js                 # Seed script (ข้อมูลเริ่มต้น)
+│   │   ├── seed-register.js        # Seed โครงเล่มทะเบียนจาก templates/source/*.xlsx
+│   │   ├── seed-unmatched.csv      # รายการที่ผูก Asset ไม่ได้ (ผลจาก register:seed)
 │   │   ├── dev.db                  # SQLite database file (dev only, ห้าม commit)
 │   │   └── migrations/             # Database migration files
 │   │
 │   ├── templates/                   # ไฟล์ต้นแบบ Excel ราชการ
-│   │   └── asset-register-template.xlsx  # แบบทะเบียนครุภัณฑ์ สบร. (ต้นแบบจริงจากกองคลัง)
+│   │   ├── asset-register-template.xlsx  # แบบทะเบียนครุภัณฑ์ สบร. (ต้นแบบจริงจากกองคลัง)
+│   │   └── source/                 # ไฟล์ต้นฉบับ 03 (ส่วนที่ 1) / 04 (ส่วนที่ 2) สำหรับ seed
 │   │
 │   └── src/
 │       ├── server.js               # Entry point — เริ่มต้น Express server
@@ -62,7 +63,9 @@ project/
 │       │   ├── location.routes.js  # CRUD /api/locations
 │       │   ├── user.routes.js      # CRUD /api/users (ADMIN only)
 │       │   ├── qrcode.routes.js    # GET /api/qrcode/:assetNumber
-│       │   └── report.routes.js    # GET /api/reports/preview, /api/reports/export-excel
+│       │   ├── report.routes.js    # GET /api/reports/fiscal-years, /preview, /export-excel, /export-book
+│       │   ├── register.routes.js  # CRUD โครงเล่มทะเบียน /api/register/groups, /placements, /assign-unplaced
+│       │   └── import.routes.js    # POST /api/imports/preview, /commit (multer memory, .xlsx ≤ 10 MB)
 │       │
 │       ├── controllers/
 │       │   ├── auth.controller.js         # จัดการ Login/Register/Profile
@@ -72,7 +75,9 @@ project/
 │       │   ├── location.controller.js     # จัดการสถานที่/หน่วยงาน
 │       │   ├── user.controller.js         # จัดการผู้ใช้งาน
 │       │   ├── qrcode.controller.js       # สร้าง QR Code สำหรับครุภัณฑ์
-│       │   └── report.controller.js       # Preview 12 คอลัมน์ + Export .xlsx (บังคับปี/ประเภท/หน่วยงาน)
+│       │   ├── report.controller.js       # รายการปีงบประมาณ + Preview 12 คอลัมน์ + Export .xlsx / เล่มทะเบียน
+│       │   ├── register.controller.js     # จัดการโครงเล่มทะเบียน (กลุ่ม/แผ่นที่/ตำแหน่งรายการ)
+│       │   └── import.controller.js       # รับไฟล์ .xlsx → preview (ไม่เขียน DB) / commit (upsert ลง DB)
 │       │
 │       ├── services/
 │       │   ├── asset.service.js           # Business logic — ค้นหา/กรอง/CRUD ครุภัณฑ์
@@ -81,7 +86,12 @@ project/
 │       │   ├── location.service.js        # Business logic — จัดการสถานที่
 │       │   ├── user.service.js            # Business logic — Auth, Hash password, JWT
 │       │   ├── qrcode.service.js          # สร้าง QR Code (base64 / PNG buffer)
-│       │   └── report.service.js          # Export Excel จากไฟล์ต้นแบบ (แบบทะเบียนครุภัณฑ์ สบร.) — fit-to-page A4, 17 แถว/หน้า, ปก+หน้าฟอร์ม
+│       │   ├── report.service.js          # (legacy) Export Excel จากไฟล์ต้นแบบ — ถูกแทนด้วย register-report.service.js
+│       │   ├── register-report.service.js # Render เล่มทะเบียน (กลุ่ม→แผ่นที่→บรรทัด) → .xlsx ตามต้นฉบับ
+│       │   ├── register-parse.service.js  # Parser ไฟล์ต้นฉบับ → กลุ่ม/แผ่นที่/รายการ + layoutLines (ใช้ร่วมกับ import)
+│       │   ├── register-asset.service.js  # กติการ่วม seed/import: วันที่, จับคู่ Asset, ข้อมูลอ้างอิง, รหัสประเภท
+│       │   ├── register.service.js        # CRUD โครงเล่ม + แทรกแผ่นกลาง + assign unplaced
+│       │   └── import.service.js          # Import: parse (register-parse) → Asset + RegisterGroup/Placement (transaction)
 │       │
 │       ├── validators/
 │       │   ├── common.validator.js        # Validation helpers (UUID, pagination)
@@ -117,7 +127,9 @@ project/
         │   ├── locationApi.js      # Location CRUD
         │   ├── userApi.js          # User management (ADMIN)
         │   ├── qrcodeApi.js        # QR code generation
-        │   └── reportApi.js        # Report preview + Excel download
+        │   ├── reportApi.js        # รายการปีงบประมาณ + Report preview + Excel/เล่ม download
+        │   ├── registerApi.js      # โครงเล่มทะเบียน — กลุ่ม/แผ่นที่/ตำแหน่งรายการ
+        │   └── importApi.js        # อัปโหลด .xlsx เพื่อ preview / commit
         │
         ├── context/
         │   └── AuthContext.jsx     # Global auth state — token, user, login/logout, isAdmin
@@ -167,8 +179,12 @@ project/
             ├── qrcode/
             │   └── QRCodePage.jsx              # สร้าง QR Code + พิมพ์สติกเกอร์
             │
+            ├── imports/
+            │   └── ImportExcelPage.jsx         # นำเข้าไฟล์ Excel — อัปโหลด → ตัวอย่าง → ยืนยัน → สรุปผล
+            │
             └── reports/
-                └── ReportExportPage.jsx        # ออกรายงาน Excel ส่งกองคลัง
+                ├── ReportExportPage.jsx        # ออกรายงาน/เล่ม Excel ส่งกองคลัง (เลือกส่วนที่ 1/2)
+                └── BookLayoutPage.jsx          # จัดโครงเล่มทะเบียน — กลุ่ม/แผ่นที่/บรรทัด (ADMIN, ASSET_MANAGER)
 ```
 
 ---
@@ -185,9 +201,21 @@ project/
 | `src/middleware/` | Middleware chain: JWT auth → Role authorization → Error handling |
 | `src/routes/` | กำหนด RESTful API endpoints ทั้งหมด พร้อม middleware chain |
 | `src/controllers/` | รับ HTTP request, validate, เรียก service, ส่ง HTTP response |
-| `src/services/` | Business logic ทั้งหมด — Prisma queries, password hashing, QR generation, Excel export |
+| `src/services/` | Business logic ทั้งหมด — Prisma queries, password hashing, QR generation, Excel import/export |
 | `src/validators/` | Input validation rules ด้วย express-validator |
-| `src/utils/` | Utility functions — Prisma client singleton, standardized API response format |
+| `src/utils/` | Utility functions — Prisma client singleton, standardized API response format, คำนวณปีงบประมาณไทย (`fiscalYear.js`), ตรวจเลขครุภัณฑ์ตัวแทน `BOOK-…` (`assetNumber.js`) |
+
+### ระบบนำเข้าไฟล์ Excel (Import)
+
+| หัวข้อ | รายละเอียด |
+|---|---|
+| Endpoints | `POST /api/imports/preview` (แกะ+วางแผนเล่ม ไม่เขียน DB), `POST /api/imports/commit` (เขียน Asset + โครงเล่มใน transaction เดียว) — multipart: `file`, `part` (1\|2), `replaceGroups` |
+| สิทธิ์ | ADMIN และ ASSET_MANAGER (TECHNICIAN ไม่เห็นเมนูและเรียก API ไม่ได้) |
+| ไฟล์ที่รับ | `.xlsx` ≤ 10 MB ผ่าน multer memory storage (`import.routes.js`) |
+| Parser | `register-parse.service.js` ตัวเดียวกับ seed — กลุ่ม/แผ่นที่จริง/`layoutLines`; ข้าม sheet ซ่อนและ "ตัดโอน"; รับวันที่ไทย/พ.ศ. และราคา `2,700.-`, `2,621.50.-` |
+| การบันทึก | จับคู่ Asset เดิมด้วยกฎเดียวกับ seed (`register-asset.service.js`) ไม่เจอจึงสร้าง; เขียน `RegisterGroup` + `RegisterPlacement`; กลุ่มเดิมไม่ถูกแตะเว้นแต่ `replaceGroups=true`; เลขซ้ำเติม `-2`, `-3`; รายการไม่มีเลข → `BOOK-{part}-{page}-{seq}`; ตรวจ 22 แถว/แผ่น (422) ก่อนเขียน |
+| สถานะ | derive จากข้อความคอลัมน์ 12 (หมายเหตุ/ผู้ใช้ครุภัณฑ์) เท่านั้น — ชำรุด/ทอดตลาด/จำหน่าย → DISPOSED, ส่งซ่อม/ซ่อม → REPAIRING, ไม่มี → ACTIVE |
+| หน้าเว็บ | `/imports` → `ImportExcelPage.jsx` (เลือกส่วนที่ 1/2 + checkbox แทนที่โครงเล่ม → ตัวอย่าง + สรุปเล่ม → ยืนยัน → สรุปผล) |
 
 ### Frontend (`frontend/`)
 
@@ -226,10 +254,10 @@ project/
 │                                                    ↓            │
 │                                              Services           │
 │                                              ↓       ↓         │
-│                                         Prisma ORM   Libraries │
-│                                            ↓         (exceljs, │
-│                                     ┌──────────┐     qrcode)   │
-│                                     │ Database │                │
+│                                         Prisma ORM   Libraries  │
+│                                            ↓         (exceljs,  │
+│                                     ┌──────────┐     qrcode,    │
+│                                     │ Database │     multer)    │
 │                                     │ (SQLite/ │                │
 │                                     │ Postgres)│                │
 │                                     └──────────┘                │
@@ -244,15 +272,16 @@ project/
 # Backend
 cd backend
 npm install
-npx prisma generate        # สร้าง Prisma Client
-npx prisma migrate dev      # สร้างตาราง (production: npx prisma migrate deploy)
-node prisma/seed.js         # ใส่ข้อมูลเริ่มต้น
-npm run dev                 # เริ่ม server ที่ port 5000
+npm run db:generate        # npx prisma generate — สร้าง Prisma Client
+npm run db:migrate         # npx prisma migrate dev (production: npx prisma migrate deploy)
+npm run db:seed            # node prisma/seed.js — ใส่ข้อมูลเริ่มต้น
+npm run dev                # เริ่ม server ที่ port 5000 (nodemon)
 
 # Frontend
 cd frontend
 npm install
-npm run dev                 # เริ่ม dev server ที่ port 3000
+npm run dev                # เริ่ม dev server ที่ port 3000
+npm run build              # build สำหรับ production (dist/)
 ```
 
 ## Default Login Credentials

@@ -239,15 +239,15 @@ export const DashboardPage = () => {
                   <Icon className="w-5 h-5" />
                 </div>
               </div>
-              <div className="mt-3 flex items-baseline gap-2">
-                <span className="text-2xl xl:text-3xl font-extrabold text-slate-900">
+              <div className="mt-3 flex items-baseline gap-2 min-w-0">
+                <span className="text-xl xl:text-2xl font-extrabold text-slate-900 [overflow-wrap:anywhere]">
                   {isLoading
                     ? '...'
                     : card.isCurrency
                       ? formatCurrency(card.value, false)
                       : card.value.toLocaleString()}
                 </span>
-                <span className="text-xs font-medium text-slate-400">{card.unit}</span>
+                <span className="text-xs font-medium text-slate-400 whitespace-nowrap">{card.unit}</span>
               </div>
             </div>
           );

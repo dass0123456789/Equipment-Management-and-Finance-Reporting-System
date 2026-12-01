@@ -8,6 +8,9 @@
     "dev": "nodemon src/server.js",
     "db:migrate": "npx prisma migrate dev",
     "db:seed": "node prisma/seed.js",
+    "register:seed": "node prisma/seed-register.js",
+    "report:golden": "node scripts/golden-report.js",
+    "test": "node --test tests",
     "db:generate": "npx prisma generate"
   },
   "dependencies": {

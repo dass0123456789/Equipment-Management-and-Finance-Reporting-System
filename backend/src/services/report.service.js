@@ -4,6 +4,7 @@ const path = require('path');
 const JSZip = require('jszip');
 const prisma = require('../utils/prisma');
 const { resolveFiscalYear } = require('../utils/fiscalYear');
+const { isPlaceholderAssetNumber } = require('../utils/assetNumber');
 
 /**
  * ค่าคงที่ของแบบฟอร์ม "แบบทะเบียนครุภัณฑ์" กรมประชาสัมพันธ์
@@ -164,7 +165,12 @@ class ReportService {
    * ข้อมูลสำหรับตาราง preview ในหน้าออกรายงาน (12 คอลัมน์เดียวกับไฟล์ Excel)
    */
   async getPreviewAssets(filters = {}) {
-    return this.findAssets(filters);
+    const assets = await this.findAssets(filters);
+    // รายการที่ต้นฉบับไม่มีเลขครุภัณฑ์ (เลขตัวแทน BOOK-…) → หน้า preview เว้นช่องว่างเหมือนเอกสาร
+    return assets.map((asset) => ({
+      ...asset,
+      isPlaceholder: isPlaceholderAssetNumber(asset.assetNumber),
+    }));
   }
 
   /**
@@ -279,7 +285,7 @@ class ReportService {
 
     const values = [
       dash(this.formatThaiDateShort(asset.acquisitionDate)),
-      dash(asset.assetNumber),
+      isPlaceholderAssetNumber(asset.assetNumber) ? '' : dash(asset.assetNumber),
       dash(asset.name),
       dash(asset.serialNumber),
       dash(this.formatPriceLiteral(asset.price)),

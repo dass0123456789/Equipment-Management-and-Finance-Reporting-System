@@ -3,7 +3,6 @@ import toast from 'react-hot-toast';
 import {
   IoCloudUploadOutline,
   IoCheckmarkCircleOutline,
-  IoSyncCircleOutline,
   IoAlertCircleOutline,
   IoEyeOutline,
   IoArrowForwardOutline,
@@ -12,18 +11,43 @@ import {
 import { importApi } from '../../api/importApi';
 import useAuth from '../../hooks/useAuth';
 
+const THAI_MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+
 const formatThaiDate = (iso) => {
   if (!iso) return '-';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '-';
-  const months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
-  return `${d.getUTCDate()} ${months[d.getUTCMonth()]} ${d.getUTCFullYear() + 543}`;
+  return `${d.getUTCDate()} ${THAI_MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear() + 543}`;
+};
+
+/** เดาส่วนของเล่มจากชื่อไฟล์: "03"/"04" หรือ "ส่วนที่ 1/2" (ผู้ใช้แก้ได้) */
+const detectPart = (filename) => {
+  const name = String(filename || '');
+  if (/ส่วนที่\s*2/.test(name)) return 2;
+  if (/ส่วนที่\s*1/.test(name)) return 1;
+  if (/(^|\D)04(\D|$)/.test(name)) return 2;
+  if (/(^|\D)03(\D|$)/.test(name)) return 1;
+  return 1;
+};
+
+const STATUS_META = {
+  ACTIVE: { label: 'ใช้งานปกติ', className: 'bg-emerald-100 text-emerald-700' },
+  REPAIRING: { label: 'ส่งซ่อม', className: 'bg-amber-100 text-amber-700' },
+  DISPOSED: { label: 'จำหน่าย/ชำรุด', className: 'bg-rose-100 text-rose-700' },
+};
+
+const ACTION_META = {
+  create: { label: 'สร้างใหม่', className: 'bg-emerald-100 text-emerald-700' },
+  replace: { label: 'แทนที่', className: 'bg-amber-100 text-amber-800' },
+  keep: { label: 'คงโครงเล่มเดิม', className: 'bg-slate-100 text-slate-600' },
 };
 
 const ImportExcelPage = () => {
   const { user } = useAuth();
   const fileInputRef = useRef(null);
   const [file, setFile] = useState(null);
+  const [part, setPart] = useState(1);
+  const [replaceGroups, setReplaceGroups] = useState(false);
   const [preview, setPreview] = useState(null);
   const [parsing, setParsing] = useState(false);
   const [committing, setCommitting] = useState(false);
@@ -31,6 +55,25 @@ const ImportExcelPage = () => {
   const [expanded, setExpanded] = useState(false);
 
   const canUse = user?.role === 'ADMIN' || user?.role === 'ASSET_MANAGER';
+  const busy = parsing || committing;
+
+  const runPreview = async (targetFile, options) => {
+    setParsing(true);
+    setPreview(null);
+    setResult(null);
+    try {
+      const res = await importApi.preview(targetFile, options);
+      const data = res.data || res;
+      setPreview(data);
+      toast.success(`แกะไฟล์สำเร็จ พบรายการ ${data.records.length} รายการ`);
+    } catch (err) {
+      const msg = err.response?.data?.message || 'ไม่สามารถแกะไฟล์ได้ กรุณาตรวจสอบไฟล์แล้วลองใหม่';
+      toast.error(msg);
+      setPreview(null);
+    } finally {
+      setParsing(false);
+    }
+  };
 
   const handleSelectFile = async (selected) => {
     if (!selected) return;
@@ -38,28 +81,31 @@ const ImportExcelPage = () => {
       toast.error('รองรับเฉพาะไฟล์ .xlsx เท่านั้น');
       return;
     }
+    const detectedPart = detectPart(selected.name);
     setFile(selected);
-    setPreview(null);
+    setPart(detectedPart);
     setResult(null);
-    setParsing(true);
-    try {
-      const res = await importApi.preview(selected);
-      setPreview(res.data || res);
-      toast.success(`แกะไฟล์สำเร็จ พบรายการ ${(res.data || res).records.length} รายการ`);
-    } catch (err) {
-      const msg = err.response?.data?.message || 'ไม่สามารถแกะไฟล์ได้ กรุณาตรวจสอบไฟล์แล้วลองใหม่';
-      toast.error(msg);
-      setFile(null);
-    } finally {
-      setParsing(false);
-    }
+    setExpanded(false);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+    await runPreview(selected, { part: detectedPart, replaceGroups });
+  };
+
+  const handlePartChange = async (value) => {
+    const nextPart = Number(value) === 2 ? 2 : 1;
+    setPart(nextPart);
+    if (file) await runPreview(file, { part: nextPart, replaceGroups });
+  };
+
+  const handleReplaceChange = async (checked) => {
+    setReplaceGroups(checked);
+    if (file) await runPreview(file, { part, replaceGroups: checked });
   };
 
   const handleConfirm = async () => {
     if (!file) return;
     setCommitting(true);
     try {
-      const res = await importApi.commit(file);
+      const res = await importApi.commit(file, { part, replaceGroups });
       setResult(res.data || res);
       setPreview(null);
       setFile(null);
@@ -85,6 +131,8 @@ const ImportExcelPage = () => {
 
   const records = preview?.records || [];
   const visibleRecords = expanded ? records : records.slice(0, 10);
+  const book = preview?.book;
+  const placeholders = preview?.placeholders || [];
 
   return (
     <div className="space-y-6">
@@ -97,14 +145,50 @@ const ImportExcelPage = () => {
           <div>
             <h2 className="text-xl font-bold text-slate-800 tracking-tight">นำเข้าไฟล์แบบทะเบียนครุภัณฑ์</h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              อัปโหลดไฟล์ Excel (.xlsx) แบบทะเบียนครุภัณฑ์ กรมประชาสัมพันธ์ แล้วแกะข้อมูลลงระบบ
+              อัปโหลดไฟล์ Excel (.xlsx) แบบทะเบียนครุภัณฑ์ กรมประชาสัมพันธ์ แล้วแกะข้อมูลลงระบบทั้งครุภัณฑ์และโครงเล่ม
             </p>
           </div>
         </div>
       </div>
 
       {/* Upload Card */}
-      <div className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs">
+      <div className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs space-y-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label htmlFor="import-part" className="block text-xs font-semibold text-slate-600 mb-1.5">
+              ส่วนของเล่ม (ไฟล์ 03 = ส่วนที่ 1, ไฟล์ 04 = ส่วนที่ 2)
+            </label>
+            <select
+              id="import-part"
+              value={part}
+              disabled={busy}
+              onChange={(e) => handlePartChange(e.target.value)}
+              className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-slate-50"
+            >
+              <option value={1}>ส่วนที่ 1 (ไฟล์ 03)</option>
+              <option value={2}>ส่วนที่ 2 (ไฟล์ 04)</option>
+            </select>
+            <p className="text-[11px] text-slate-400 mt-1">ระบบเดาจากชื่อไฟล์ให้ — แก้ได้ก่อนยืนยัน</p>
+          </div>
+          <div className="flex items-start sm:items-end">
+            <label className="flex items-start gap-2 text-xs text-slate-600 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={replaceGroups}
+                disabled={busy}
+                onChange={(e) => handleReplaceChange(e.target.checked)}
+                className="mt-0.5 w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+              />
+              <span>
+                <b>แทนที่โครงเล่มของกลุ่มที่มีอยู่</b>
+                <span className="block text-slate-400 mt-0.5">
+                  ค่าเริ่มต้น: ไม่แตะตำแหน่ง/แผ่นที่เดิม — อัปเดตเฉพาะข้อมูลครุภัณฑ์
+                </span>
+              </span>
+            </label>
+          </div>
+        </div>
+
         <label
           htmlFor="import-file"
           className="flex flex-col items-center justify-center gap-3 border-2 border-dashed border-slate-300 rounded-2xl p-10 cursor-pointer hover:border-blue-400 hover:bg-blue-50/40 transition-all"
@@ -117,9 +201,7 @@ const ImportExcelPage = () => {
             <p className="text-xs text-slate-500 mt-1">รองรับเฉพาะ .xlsx (ไม่เกิน 10 MB)</p>
           </div>
           {file && !parsing && (
-            <p className="text-xs text-blue-600 font-medium mt-1">
-              ไฟล์ที่เลือก: {file.name}
-            </p>
+            <p className="text-xs text-blue-600 font-medium mt-1">ไฟล์ที่เลือก: {file.name}</p>
           )}
         </label>
         <input
@@ -128,7 +210,7 @@ const ImportExcelPage = () => {
           type="file"
           accept=".xlsx"
           className="hidden"
-          disabled={parsing || committing}
+          disabled={busy}
           onChange={(e) => handleSelectFile(e.target.files?.[0])}
         />
       </div>
@@ -144,7 +226,7 @@ const ImportExcelPage = () => {
             <button
               type="button"
               onClick={handleConfirm}
-              disabled={committing}
+              disabled={busy}
               className="inline-flex items-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-semibold shadow-md shadow-emerald-600/20 transition-all disabled:opacity-50"
             >
               <IoArrowForwardOutline className="w-4 h-4" />
@@ -154,6 +236,9 @@ const ImportExcelPage = () => {
 
           {/* Summary chips */}
           <div className="flex flex-wrap gap-2 text-xs">
+            <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">
+              ส่วนที่ {book?.part || part}
+            </span>
             {preview.sheets?.length > 0 && (
               <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">
                 แกะ {preview.sheets.length} sheet: {preview.sheets.join(', ')}
@@ -164,12 +249,47 @@ const ImportExcelPage = () => {
                 เลขครุภัณฑ์ซ้ำในไฟล์ {preview.duplicates.length} รายการ (จะเพิ่มตัวเลขกำกับท้ายอัตโนมัติ)
               </span>
             )}
+            {placeholders.length > 0 && (
+              <span className="px-2.5 py-1 rounded-full bg-sky-100 text-sky-800">
+                รายการไม่มีเลขครุภัณฑ์ {placeholders.length} รายการ (ใช้เลข BOOK-…)
+              </span>
+            )}
             {preview.warnings?.length > 0 && (
               <span className="px-2.5 py-1 rounded-full bg-rose-100 text-rose-800">
-                ข้าม {preview.warnings.length} รายการ (ไม่ครบข้อมูล)
+                คำเตือน {preview.warnings.length} รายการ
               </span>
             )}
           </div>
+
+          {/* Book summary */}
+          {book && (
+            <div className="rounded-xl border border-slate-200 overflow-hidden">
+              <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-700">
+                สรุปโครงเล่ม
+                <span className="ml-2 font-normal text-slate-500">
+                  {book.summary.groups} กลุ่ม · {book.summary.pages} แผ่น · {book.summary.placements} ตำแหน่ง
+                  · สร้างครุภัณฑ์ใหม่ {book.summary.assetsToCreate} · อัปเดต {book.summary.assetsToUpdate}
+                </span>
+              </div>
+              <div className="divide-y divide-slate-100">
+                {book.groups.map((group) => {
+                  const meta = ACTION_META[group.action] || ACTION_META.keep;
+                  return (
+                    <div key={group.label} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-xs">
+                      <div className="flex items-center gap-2">
+                        <span className={`px-2 py-0.5 rounded-full font-semibold ${meta.className}`}>{meta.label}</span>
+                        <span className="font-medium text-slate-700">{group.label}</span>
+                        <span className="text-slate-500">
+                          แผ่น {group.pageStart}-{group.pageEnd} · {group.pages.length} แผ่น · {group.placements} รายการ
+                          {group.placeholders > 0 ? ` · ไม่มีเลข ${group.placeholders}` : ''}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           {/* Records table */}
           <div className="overflow-x-auto border border-slate-200 rounded-xl">
@@ -178,27 +298,46 @@ const ImportExcelPage = () => {
                 <tr>
                   <th className="px-3 py-2 font-semibold">เลขครุภัณฑ์</th>
                   <th className="px-3 py-2 font-semibold">ชื่อ/รายการ</th>
+                  <th className="px-3 py-2 font-semibold">กลุ่ม / แผ่นที่</th>
                   <th className="px-3 py-2 font-semibold">วันที่ได้มา</th>
                   <th className="px-3 py-2 font-semibold">ราคา</th>
                   <th className="px-3 py-2 font-semibold">สถานะ</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {visibleRecords.map((r) => (
-                  <tr key={`${r.assetNumber}-${r.name}`} className="hover:bg-slate-50">
-                    <td className="px-3 py-2 font-mono text-slate-800">{r.assetNumber}</td>
-                    <td className="px-3 py-2 text-slate-700 max-w-md truncate" title={r.name}>{r.name}</td>
-                    <td className="px-3 py-2 text-slate-600">{formatThaiDate(r.acquisitionDate)}</td>
-                    <td className="px-3 py-2 text-slate-600">
-                      {r.price != null ? Number(r.price).toLocaleString('th-TH') : '-'}
-                    </td>
-                    <td className="px-3 py-2">
-                      <span className={`px-2 py-0.5 rounded-full ${r.status === 'DISPOSED' ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}`}>
-                        {r.status === 'DISPOSED' ? 'จำหน่าย/ชำรุด' : 'ใช้งานปกติ'}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
+                {visibleRecords.map((r) => {
+                  const statusMeta = STATUS_META[r.status] || STATUS_META.ACTIVE;
+                  return (
+                    <tr key={`${r.groupLabel}-${r.page}-${r.orderInPage}`} className="hover:bg-slate-50">
+                      <td className="px-3 py-2 font-mono text-slate-800">
+                        {r.assetNumber}
+                        {r.placeholder && (
+                          <span className="ml-1.5 px-1.5 py-0.5 rounded bg-sky-100 text-sky-700 text-[10px] font-sans">
+                            ไม่มีเลข
+                          </span>
+                        )}
+                        {r.duplicate && (
+                          <span className="ml-1.5 px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 text-[10px] font-sans">
+                            ซ้ำ
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-3 py-2 text-slate-700 max-w-md truncate" title={r.name}>{r.name}</td>
+                      <td className="px-3 py-2 text-slate-500 whitespace-nowrap">
+                        {r.groupLabel} · {r.page}
+                      </td>
+                      <td className="px-3 py-2 text-slate-600 whitespace-nowrap">{formatThaiDate(r.acquisitionDate)}</td>
+                      <td className="px-3 py-2 text-slate-600 whitespace-nowrap">
+                        {r.price != null ? Number(r.price).toLocaleString('th-TH') : '-'}
+                      </td>
+                      <td className="px-3 py-2">
+                        <span className={`px-2 py-0.5 rounded-full whitespace-nowrap ${statusMeta.className}`}>
+                          {statusMeta.label}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -210,6 +349,17 @@ const ImportExcelPage = () => {
             >
               {expanded ? 'ย่อรายการ' : `แสดงทั้งหมด ${records.length} รายการ`}
             </button>
+          )}
+
+          {placeholders.length > 0 && (
+            <div className="rounded-xl bg-sky-50 border border-sky-200 p-3 text-xs text-sky-800 space-y-1">
+              <p className="font-semibold">รายการที่ต้นฉบับไม่มีเลขครุภัณฑ์ (จะสร้างเป็น BOOK-…)</p>
+              {placeholders.map((item) => (
+                <p key={`${item.groupLabel}-${item.page}-${item.assetNumber}`}>
+                  {item.assetNumber} — {item.name || '-'} (กลุ่ม {item.groupLabel} แผ่น {item.page})
+                </p>
+              ))}
+            </div>
           )}
         </div>
       )}
@@ -225,7 +375,7 @@ const ImportExcelPage = () => {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200">
               <p className="text-2xl font-bold text-emerald-700">{result.created}</p>
-              <p className="text-xs text-emerald-600 mt-1">เพิ่มใหม่</p>
+              <p className="text-xs text-emerald-600 mt-1">ครุภัณฑ์ใหม่</p>
             </div>
             <div className="p-4 rounded-xl bg-blue-50 border border-blue-200">
               <p className="text-2xl font-bold text-blue-700">{result.updated}</p>
@@ -236,10 +386,27 @@ const ImportExcelPage = () => {
               <p className="text-xs text-slate-500 mt-1">ผิดพลาด</p>
             </div>
             <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
-              <p className="text-2xl font-bold text-slate-700">{result.warnings?.length || 0}</p>
-              <p className="text-xs text-slate-500 mt-1">ข้าม</p>
+              <p className="text-2xl font-bold text-slate-700">{result.book?.placementsCreated ?? 0}</p>
+              <p className="text-xs text-slate-500 mt-1">ตำแหน่งในเล่ม</p>
             </div>
           </div>
+
+          {result.book && (
+            <div className="flex flex-wrap gap-2 text-xs">
+              <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700">
+                สร้างกลุ่มใหม่ {result.book.groupsCreated}
+              </span>
+              <span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">
+                แทนที่กลุ่มเดิม {result.book.groupsReplaced}
+              </span>
+              <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
+                คงโครงเล่มเดิม {result.book.groupsKept}
+              </span>
+              <span className="px-2.5 py-1 rounded-full bg-sky-100 text-sky-800">
+                รายการ BOOK-… {result.book.placeholders}
+              </span>
+            </div>
+          )}
 
           {result.createdReferences && (
             <div className="text-xs text-slate-600 space-y-1">
@@ -270,12 +437,14 @@ const ImportExcelPage = () => {
           <span>ข้อควรรู้</span>
         </div>
         <ul className="text-xs text-slate-600 space-y-1.5 list-disc list-inside">
-          <li>รองรับไฟล์แบบทะเบียนครุภัณฑ์ทุก sheet ที่มีตารางข้อมูล 12 คอลัมน์</li>
+          <li>นำเข้าแล้วได้ทั้งข้อมูลครุภัณฑ์และโครงเล่ม (กลุ่ม → แผ่นที่ → ตำแหน่ง) เพื่อให้ export ได้เหมือนต้นฉบับ</li>
+          <li>กลุ่มที่ชื่อเดียวกันมีอยู่แล้วจะไม่ถูกแตะโครงเล่ม เว้นแต่ติ๊ก “แทนที่โครงเล่มของกลุ่มที่มีอยู่”</li>
           <li>รายการที่แบ่งหลายแถว (ชื่อ/เลขที่เอกสารต่อเนื่อง) ระบบรวมเป็น 1 รายการให้อัตโนมัติ</li>
           <li>เลขครุภัณฑ์ที่มีอยู่แล้วในระบบ → อัปเดตข้อมูลเดิม (ข้อมูลในไฟล์ชนะ)</li>
           <li>เลขครุภัณฑ์ซ้ำภายในไฟล์เดียวกัน → รายการถัดไปจะเพิ่มเลขกำกับท้ายอัตโนมัติ</li>
-          <li>ประเภท / ชนิด / สถานที่ ที่ยังไม่มีในระบบ → สร้างให้ใหม่อัตโนมัติ</li>
-          <li>ไฟล์ที่หัวเรื่องระบุ "ชำรุดรอขายทอดตลาด" → สถานะจะเป็น "จำหน่าย/ชำรุด"</li>
+          <li>รายการที่ต้นฉบับไม่มีเลขครุภัณฑ์ → สร้างเป็น <code>BOOK-…</code> เพื่อให้เล่มครบทุกแถว</li>
+          <li>ประเภท / ชนิด / สถานที่ ที่ยังไม่มีในระบบ → สร้างให้ใหม่อัตโนมัติ (ประเภทที่รู้จักจะได้รหัส 7440/7450/7460/7470)</li>
+          <li>ถ้าแผ่นใดมีข้อความเกิน 22 แถว ระบบจะไม่ยอมนำเข้าและบอกเลขแผ่นให้แก้ไฟล์ก่อน</li>
         </ul>
       </div>
     </div>

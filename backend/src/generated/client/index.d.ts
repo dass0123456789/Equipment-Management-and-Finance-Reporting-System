@@ -38,6 +38,16 @@ export type Location = $Result.DefaultSelection<Prisma.$LocationPayload>
  * 
  */
 export type Asset = $Result.DefaultSelection<Prisma.$AssetPayload>
+/**
+ * Model RegisterGroup
+ * 
+ */
+export type RegisterGroup = $Result.DefaultSelection<Prisma.$RegisterGroupPayload>
+/**
+ * Model RegisterPlacement
+ * 
+ */
+export type RegisterPlacement = $Result.DefaultSelection<Prisma.$RegisterPlacementPayload>
 
 /**
  * ##  Prisma Client ʲˢ
@@ -211,6 +221,26 @@ export class PrismaClient<
     * ```
     */
   get asset(): Prisma.AssetDelegate<ExtArgs>;
+
+  /**
+   * `prisma.registerGroup`: Exposes CRUD operations for the **RegisterGroup** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more RegisterGroups
+    * const registerGroups = await prisma.registerGroup.findMany()
+    * ```
+    */
+  get registerGroup(): Prisma.RegisterGroupDelegate<ExtArgs>;
+
+  /**
+   * `prisma.registerPlacement`: Exposes CRUD operations for the **RegisterPlacement** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more RegisterPlacements
+    * const registerPlacements = await prisma.registerPlacement.findMany()
+    * ```
+    */
+  get registerPlacement(): Prisma.RegisterPlacementDelegate<ExtArgs>;
 }
 
 export namespace Prisma {
@@ -656,7 +686,9 @@ export namespace Prisma {
     Category: 'Category',
     EquipmentType: 'EquipmentType',
     Location: 'Location',
-    Asset: 'Asset'
+    Asset: 'Asset',
+    RegisterGroup: 'RegisterGroup',
+    RegisterPlacement: 'RegisterPlacement'
   };
 
   export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -672,7 +704,7 @@ export namespace Prisma {
 
   export type TypeMap<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, ClientOptions = {}> = {
     meta: {
-      modelProps: "user" | "category" | "equipmentType" | "location" | "asset"
+      modelProps: "user" | "category" | "equipmentType" | "location" | "asset" | "registerGroup" | "registerPlacement"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -1026,6 +1058,146 @@ export namespace Prisma {
           }
         }
       }
+      RegisterGroup: {
+        payload: Prisma.$RegisterGroupPayload<ExtArgs>
+        fields: Prisma.RegisterGroupFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.RegisterGroupFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$RegisterGroupPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.RegisterGroupFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$RegisterGroupPayload>
+          }
+          findFirst: {
+            args: Prisma.RegisterGroupFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$RegisterGroupPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.RegisterGroupFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$RegisterGroupPayload>
+          }
+          findMany: {
+            args: Prisma.RegisterGroupFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$RegisterGroupPayload>[]
+          }
+          create: {
+            args: Prisma.RegisterGroupCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$RegisterGroupPayload>
+          }
+          createMany: {
+            args: Prisma.RegisterGroupCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.RegisterGroupCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$RegisterGroupPayload>[]
+          }
+          delete: {
+            args: Prisma.RegisterGroupDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$RegisterGroupPayload>
+          }
+          update: {
+            args: Prisma.RegisterGroupUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$RegisterGroupPayload>
+          }
+          deleteMany: {
+            args: Prisma.RegisterGroupDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.RegisterGroupUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          upsert: {
+            args: Prisma.RegisterGroupUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$RegisterGroupPayload>
+          }
+          aggregate: {
+            args: Prisma.RegisterGroupAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateRegisterGroup>
+          }
+          groupBy: {
+            args: Prisma.RegisterGroupGroupByArgs<ExtArgs>
+            result: $Utils.Optional<RegisterGroupGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.RegisterGroupCountArgs<ExtArgs>
+            result: $Utils.Optional<RegisterGroupCountAggregateOutputType> | number
+          }
+        }
+      }
+      RegisterPlacement: {
+        payload: Prisma.$RegisterPlacementPayload<ExtArgs>
+        fields: Prisma.RegisterPlacementFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.RegisterPlacementFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$RegisterPlacementPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.RegisterPlacementFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$RegisterPlacementPayload>
+          }
+          findFirst: {
+            args: Prisma.RegisterPlacementFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$RegisterPlacementPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.RegisterPlacementFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$RegisterPlacementPayload>
+          }
+          findMany: {
+            args: Prisma.RegisterPlacementFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$RegisterPlacementPayload>[]
+          }
+          create: {
+            args: Prisma.RegisterPlacementCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$RegisterPlacementPayload>
+          }
+          createMany: {
+            args: Prisma.RegisterPlacementCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.RegisterPlacementCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$RegisterPlacementPayload>[]
+          }
+          delete: {
+            args: Prisma.RegisterPlacementDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$RegisterPlacementPayload>
+          }
+          update: {
+            args: Prisma.RegisterPlacementUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$RegisterPlacementPayload>
+          }
+          deleteMany: {
+            args: Prisma.RegisterPlacementDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.RegisterPlacementUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          upsert: {
+            args: Prisma.RegisterPlacementUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$RegisterPlacementPayload>
+          }
+          aggregate: {
+            args: Prisma.RegisterPlacementAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateRegisterPlacement>
+          }
+          groupBy: {
+            args: Prisma.RegisterPlacementGroupByArgs<ExtArgs>
+            result: $Utils.Optional<RegisterPlacementGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.RegisterPlacementCountArgs<ExtArgs>
+            result: $Utils.Optional<RegisterPlacementCountAggregateOutputType> | number
+          }
+        }
+      }
     }
   } & {
     other: {
@@ -1272,6 +1444,68 @@ export namespace Prisma {
    */
   export type LocationCountOutputTypeCountAssetsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: AssetWhereInput
+  }
+
+
+  /**
+   * Count Type AssetCountOutputType
+   */
+
+  export type AssetCountOutputType = {
+    placements: number
+  }
+
+  export type AssetCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    placements?: boolean | AssetCountOutputTypeCountPlacementsArgs
+  }
+
+  // Custom InputTypes
+  /**
+   * AssetCountOutputType without action
+   */
+  export type AssetCountOutputTypeDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AssetCountOutputType
+     */
+    select?: AssetCountOutputTypeSelect<ExtArgs> | null
+  }
+
+  /**
+   * AssetCountOutputType without action
+   */
+  export type AssetCountOutputTypeCountPlacementsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: RegisterPlacementWhereInput
+  }
+
+
+  /**
+   * Count Type RegisterGroupCountOutputType
+   */
+
+  export type RegisterGroupCountOutputType = {
+    placements: number
+  }
+
+  export type RegisterGroupCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    placements?: boolean | RegisterGroupCountOutputTypeCountPlacementsArgs
+  }
+
+  // Custom InputTypes
+  /**
+   * RegisterGroupCountOutputType without action
+   */
+  export type RegisterGroupCountOutputTypeDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RegisterGroupCountOutputType
+     */
+    select?: RegisterGroupCountOutputTypeSelect<ExtArgs> | null
+  }
+
+  /**
+   * RegisterGroupCountOutputType without action
+   */
+  export type RegisterGroupCountOutputTypeCountPlacementsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: RegisterPlacementWhereInput
   }
 
 
@@ -5282,6 +5516,8 @@ export namespace Prisma {
     category?: boolean | CategoryDefaultArgs<ExtArgs>
     equipmentType?: boolean | EquipmentTypeDefaultArgs<ExtArgs>
     location?: boolean | LocationDefaultArgs<ExtArgs>
+    placements?: boolean | Asset$placementsArgs<ExtArgs>
+    _count?: boolean | AssetCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["asset"]>
 
   export type AssetSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
@@ -5335,6 +5571,8 @@ export namespace Prisma {
     category?: boolean | CategoryDefaultArgs<ExtArgs>
     equipmentType?: boolean | EquipmentTypeDefaultArgs<ExtArgs>
     location?: boolean | LocationDefaultArgs<ExtArgs>
+    placements?: boolean | Asset$placementsArgs<ExtArgs>
+    _count?: boolean | AssetCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type AssetIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     category?: boolean | CategoryDefaultArgs<ExtArgs>
@@ -5348,6 +5586,7 @@ export namespace Prisma {
       category: Prisma.$CategoryPayload<ExtArgs>
       equipmentType: Prisma.$EquipmentTypePayload<ExtArgs>
       location: Prisma.$LocationPayload<ExtArgs>
+      placements: Prisma.$RegisterPlacementPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -5736,6 +5975,7 @@ export namespace Prisma {
     category<T extends CategoryDefaultArgs<ExtArgs> = {}>(args?: Subset<T, CategoryDefaultArgs<ExtArgs>>): Prisma__CategoryClient<$Result.GetResult<Prisma.$CategoryPayload<ExtArgs>, T, "findUniqueOrThrow"> | Null, Null, ExtArgs>
     equipmentType<T extends EquipmentTypeDefaultArgs<ExtArgs> = {}>(args?: Subset<T, EquipmentTypeDefaultArgs<ExtArgs>>): Prisma__EquipmentTypeClient<$Result.GetResult<Prisma.$EquipmentTypePayload<ExtArgs>, T, "findUniqueOrThrow"> | Null, Null, ExtArgs>
     location<T extends LocationDefaultArgs<ExtArgs> = {}>(args?: Subset<T, LocationDefaultArgs<ExtArgs>>): Prisma__LocationClient<$Result.GetResult<Prisma.$LocationPayload<ExtArgs>, T, "findUniqueOrThrow"> | Null, Null, ExtArgs>
+    placements<T extends Asset$placementsArgs<ExtArgs> = {}>(args?: Subset<T, Asset$placementsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$RegisterPlacementPayload<ExtArgs>, T, "findMany"> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -6100,6 +6340,26 @@ export namespace Prisma {
   }
 
   /**
+   * Asset.placements
+   */
+  export type Asset$placementsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RegisterPlacement
+     */
+    select?: RegisterPlacementSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RegisterPlacementInclude<ExtArgs> | null
+    where?: RegisterPlacementWhereInput
+    orderBy?: RegisterPlacementOrderByWithRelationInput | RegisterPlacementOrderByWithRelationInput[]
+    cursor?: RegisterPlacementWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: RegisterPlacementScalarFieldEnum | RegisterPlacementScalarFieldEnum[]
+  }
+
+  /**
    * Asset without action
    */
   export type AssetDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -6111,6 +6371,2057 @@ export namespace Prisma {
      * Choose, which related nodes to fetch as well
      */
     include?: AssetInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model RegisterGroup
+   */
+
+  export type AggregateRegisterGroup = {
+    _count: RegisterGroupCountAggregateOutputType | null
+    _avg: RegisterGroupAvgAggregateOutputType | null
+    _sum: RegisterGroupSumAggregateOutputType | null
+    _min: RegisterGroupMinAggregateOutputType | null
+    _max: RegisterGroupMaxAggregateOutputType | null
+  }
+
+  export type RegisterGroupAvgAggregateOutputType = {
+    part: number | null
+    pageStart: number | null
+    pageEnd: number | null
+    orderIndex: number | null
+  }
+
+  export type RegisterGroupSumAggregateOutputType = {
+    part: number | null
+    pageStart: number | null
+    pageEnd: number | null
+    orderIndex: number | null
+  }
+
+  export type RegisterGroupMinAggregateOutputType = {
+    id: string | null
+    part: number | null
+    label: string | null
+    pageStart: number | null
+    pageEnd: number | null
+    coverTitle: string | null
+    orderIndex: number | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type RegisterGroupMaxAggregateOutputType = {
+    id: string | null
+    part: number | null
+    label: string | null
+    pageStart: number | null
+    pageEnd: number | null
+    coverTitle: string | null
+    orderIndex: number | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type RegisterGroupCountAggregateOutputType = {
+    id: number
+    part: number
+    label: number
+    pageStart: number
+    pageEnd: number
+    coverTitle: number
+    orderIndex: number
+    createdAt: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type RegisterGroupAvgAggregateInputType = {
+    part?: true
+    pageStart?: true
+    pageEnd?: true
+    orderIndex?: true
+  }
+
+  export type RegisterGroupSumAggregateInputType = {
+    part?: true
+    pageStart?: true
+    pageEnd?: true
+    orderIndex?: true
+  }
+
+  export type RegisterGroupMinAggregateInputType = {
+    id?: true
+    part?: true
+    label?: true
+    pageStart?: true
+    pageEnd?: true
+    coverTitle?: true
+    orderIndex?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type RegisterGroupMaxAggregateInputType = {
+    id?: true
+    part?: true
+    label?: true
+    pageStart?: true
+    pageEnd?: true
+    coverTitle?: true
+    orderIndex?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type RegisterGroupCountAggregateInputType = {
+    id?: true
+    part?: true
+    label?: true
+    pageStart?: true
+    pageEnd?: true
+    coverTitle?: true
+    orderIndex?: true
+    createdAt?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type RegisterGroupAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which RegisterGroup to aggregate.
+     */
+    where?: RegisterGroupWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of RegisterGroups to fetch.
+     */
+    orderBy?: RegisterGroupOrderByWithRelationInput | RegisterGroupOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: RegisterGroupWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` RegisterGroups from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` RegisterGroups.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned RegisterGroups
+    **/
+    _count?: true | RegisterGroupCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: RegisterGroupAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: RegisterGroupSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: RegisterGroupMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: RegisterGroupMaxAggregateInputType
+  }
+
+  export type GetRegisterGroupAggregateType<T extends RegisterGroupAggregateArgs> = {
+        [P in keyof T & keyof AggregateRegisterGroup]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateRegisterGroup[P]>
+      : GetScalarType<T[P], AggregateRegisterGroup[P]>
+  }
+
+
+
+
+  export type RegisterGroupGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: RegisterGroupWhereInput
+    orderBy?: RegisterGroupOrderByWithAggregationInput | RegisterGroupOrderByWithAggregationInput[]
+    by: RegisterGroupScalarFieldEnum[] | RegisterGroupScalarFieldEnum
+    having?: RegisterGroupScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: RegisterGroupCountAggregateInputType | true
+    _avg?: RegisterGroupAvgAggregateInputType
+    _sum?: RegisterGroupSumAggregateInputType
+    _min?: RegisterGroupMinAggregateInputType
+    _max?: RegisterGroupMaxAggregateInputType
+  }
+
+  export type RegisterGroupGroupByOutputType = {
+    id: string
+    part: number
+    label: string
+    pageStart: number
+    pageEnd: number
+    coverTitle: string | null
+    orderIndex: number
+    createdAt: Date
+    updatedAt: Date
+    _count: RegisterGroupCountAggregateOutputType | null
+    _avg: RegisterGroupAvgAggregateOutputType | null
+    _sum: RegisterGroupSumAggregateOutputType | null
+    _min: RegisterGroupMinAggregateOutputType | null
+    _max: RegisterGroupMaxAggregateOutputType | null
+  }
+
+  type GetRegisterGroupGroupByPayload<T extends RegisterGroupGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<RegisterGroupGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof RegisterGroupGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], RegisterGroupGroupByOutputType[P]>
+            : GetScalarType<T[P], RegisterGroupGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type RegisterGroupSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    part?: boolean
+    label?: boolean
+    pageStart?: boolean
+    pageEnd?: boolean
+    coverTitle?: boolean
+    orderIndex?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    placements?: boolean | RegisterGroup$placementsArgs<ExtArgs>
+    _count?: boolean | RegisterGroupCountOutputTypeDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["registerGroup"]>
+
+  export type RegisterGroupSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    part?: boolean
+    label?: boolean
+    pageStart?: boolean
+    pageEnd?: boolean
+    coverTitle?: boolean
+    orderIndex?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }, ExtArgs["result"]["registerGroup"]>
+
+  export type RegisterGroupSelectScalar = {
+    id?: boolean
+    part?: boolean
+    label?: boolean
+    pageStart?: boolean
+    pageEnd?: boolean
+    coverTitle?: boolean
+    orderIndex?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }
+
+  export type RegisterGroupInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    placements?: boolean | RegisterGroup$placementsArgs<ExtArgs>
+    _count?: boolean | RegisterGroupCountOutputTypeDefaultArgs<ExtArgs>
+  }
+  export type RegisterGroupIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {}
+
+  export type $RegisterGroupPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "RegisterGroup"
+    objects: {
+      placements: Prisma.$RegisterPlacementPayload<ExtArgs>[]
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      part: number
+      label: string
+      pageStart: number
+      pageEnd: number
+      coverTitle: string | null
+      orderIndex: number
+      createdAt: Date
+      updatedAt: Date
+    }, ExtArgs["result"]["registerGroup"]>
+    composites: {}
+  }
+
+  type RegisterGroupGetPayload<S extends boolean | null | undefined | RegisterGroupDefaultArgs> = $Result.GetResult<Prisma.$RegisterGroupPayload, S>
+
+  type RegisterGroupCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = 
+    Omit<RegisterGroupFindManyArgs, 'select' | 'include' | 'distinct'> & {
+      select?: RegisterGroupCountAggregateInputType | true
+    }
+
+  export interface RegisterGroupDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['RegisterGroup'], meta: { name: 'RegisterGroup' } }
+    /**
+     * Find zero or one RegisterGroup that matches the filter.
+     * @param {RegisterGroupFindUniqueArgs} args - Arguments to find a RegisterGroup
+     * @example
+     * // Get one RegisterGroup
+     * const registerGroup = await prisma.registerGroup.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends RegisterGroupFindUniqueArgs>(args: SelectSubset<T, RegisterGroupFindUniqueArgs<ExtArgs>>): Prisma__RegisterGroupClient<$Result.GetResult<Prisma.$RegisterGroupPayload<ExtArgs>, T, "findUnique"> | null, null, ExtArgs>
+
+    /**
+     * Find one RegisterGroup that matches the filter or throw an error with `error.code='P2025'` 
+     * if no matches were found.
+     * @param {RegisterGroupFindUniqueOrThrowArgs} args - Arguments to find a RegisterGroup
+     * @example
+     * // Get one RegisterGroup
+     * const registerGroup = await prisma.registerGroup.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends RegisterGroupFindUniqueOrThrowArgs>(args: SelectSubset<T, RegisterGroupFindUniqueOrThrowArgs<ExtArgs>>): Prisma__RegisterGroupClient<$Result.GetResult<Prisma.$RegisterGroupPayload<ExtArgs>, T, "findUniqueOrThrow">, never, ExtArgs>
+
+    /**
+     * Find the first RegisterGroup that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {RegisterGroupFindFirstArgs} args - Arguments to find a RegisterGroup
+     * @example
+     * // Get one RegisterGroup
+     * const registerGroup = await prisma.registerGroup.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends RegisterGroupFindFirstArgs>(args?: SelectSubset<T, RegisterGroupFindFirstArgs<ExtArgs>>): Prisma__RegisterGroupClient<$Result.GetResult<Prisma.$RegisterGroupPayload<ExtArgs>, T, "findFirst"> | null, null, ExtArgs>
+
+    /**
+     * Find the first RegisterGroup that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {RegisterGroupFindFirstOrThrowArgs} args - Arguments to find a RegisterGroup
+     * @example
+     * // Get one RegisterGroup
+     * const registerGroup = await prisma.registerGroup.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends RegisterGroupFindFirstOrThrowArgs>(args?: SelectSubset<T, RegisterGroupFindFirstOrThrowArgs<ExtArgs>>): Prisma__RegisterGroupClient<$Result.GetResult<Prisma.$RegisterGroupPayload<ExtArgs>, T, "findFirstOrThrow">, never, ExtArgs>
+
+    /**
+     * Find zero or more RegisterGroups that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {RegisterGroupFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all RegisterGroups
+     * const registerGroups = await prisma.registerGroup.findMany()
+     * 
+     * // Get first 10 RegisterGroups
+     * const registerGroups = await prisma.registerGroup.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const registerGroupWithIdOnly = await prisma.registerGroup.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends RegisterGroupFindManyArgs>(args?: SelectSubset<T, RegisterGroupFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$RegisterGroupPayload<ExtArgs>, T, "findMany">>
+
+    /**
+     * Create a RegisterGroup.
+     * @param {RegisterGroupCreateArgs} args - Arguments to create a RegisterGroup.
+     * @example
+     * // Create one RegisterGroup
+     * const RegisterGroup = await prisma.registerGroup.create({
+     *   data: {
+     *     // ... data to create a RegisterGroup
+     *   }
+     * })
+     * 
+     */
+    create<T extends RegisterGroupCreateArgs>(args: SelectSubset<T, RegisterGroupCreateArgs<ExtArgs>>): Prisma__RegisterGroupClient<$Result.GetResult<Prisma.$RegisterGroupPayload<ExtArgs>, T, "create">, never, ExtArgs>
+
+    /**
+     * Create many RegisterGroups.
+     * @param {RegisterGroupCreateManyArgs} args - Arguments to create many RegisterGroups.
+     * @example
+     * // Create many RegisterGroups
+     * const registerGroup = await prisma.registerGroup.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends RegisterGroupCreateManyArgs>(args?: SelectSubset<T, RegisterGroupCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many RegisterGroups and returns the data saved in the database.
+     * @param {RegisterGroupCreateManyAndReturnArgs} args - Arguments to create many RegisterGroups.
+     * @example
+     * // Create many RegisterGroups
+     * const registerGroup = await prisma.registerGroup.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many RegisterGroups and only return the `id`
+     * const registerGroupWithIdOnly = await prisma.registerGroup.createManyAndReturn({ 
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends RegisterGroupCreateManyAndReturnArgs>(args?: SelectSubset<T, RegisterGroupCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$RegisterGroupPayload<ExtArgs>, T, "createManyAndReturn">>
+
+    /**
+     * Delete a RegisterGroup.
+     * @param {RegisterGroupDeleteArgs} args - Arguments to delete one RegisterGroup.
+     * @example
+     * // Delete one RegisterGroup
+     * const RegisterGroup = await prisma.registerGroup.delete({
+     *   where: {
+     *     // ... filter to delete one RegisterGroup
+     *   }
+     * })
+     * 
+     */
+    delete<T extends RegisterGroupDeleteArgs>(args: SelectSubset<T, RegisterGroupDeleteArgs<ExtArgs>>): Prisma__RegisterGroupClient<$Result.GetResult<Prisma.$RegisterGroupPayload<ExtArgs>, T, "delete">, never, ExtArgs>
+
+    /**
+     * Update one RegisterGroup.
+     * @param {RegisterGroupUpdateArgs} args - Arguments to update one RegisterGroup.
+     * @example
+     * // Update one RegisterGroup
+     * const registerGroup = await prisma.registerGroup.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends RegisterGroupUpdateArgs>(args: SelectSubset<T, RegisterGroupUpdateArgs<ExtArgs>>): Prisma__RegisterGroupClient<$Result.GetResult<Prisma.$RegisterGroupPayload<ExtArgs>, T, "update">, never, ExtArgs>
+
+    /**
+     * Delete zero or more RegisterGroups.
+     * @param {RegisterGroupDeleteManyArgs} args - Arguments to filter RegisterGroups to delete.
+     * @example
+     * // Delete a few RegisterGroups
+     * const { count } = await prisma.registerGroup.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends RegisterGroupDeleteManyArgs>(args?: SelectSubset<T, RegisterGroupDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more RegisterGroups.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {RegisterGroupUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many RegisterGroups
+     * const registerGroup = await prisma.registerGroup.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends RegisterGroupUpdateManyArgs>(args: SelectSubset<T, RegisterGroupUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create or update one RegisterGroup.
+     * @param {RegisterGroupUpsertArgs} args - Arguments to update or create a RegisterGroup.
+     * @example
+     * // Update or create a RegisterGroup
+     * const registerGroup = await prisma.registerGroup.upsert({
+     *   create: {
+     *     // ... data to create a RegisterGroup
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the RegisterGroup we want to update
+     *   }
+     * })
+     */
+    upsert<T extends RegisterGroupUpsertArgs>(args: SelectSubset<T, RegisterGroupUpsertArgs<ExtArgs>>): Prisma__RegisterGroupClient<$Result.GetResult<Prisma.$RegisterGroupPayload<ExtArgs>, T, "upsert">, never, ExtArgs>
+
+
+    /**
+     * Count the number of RegisterGroups.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {RegisterGroupCountArgs} args - Arguments to filter RegisterGroups to count.
+     * @example
+     * // Count the number of RegisterGroups
+     * const count = await prisma.registerGroup.count({
+     *   where: {
+     *     // ... the filter for the RegisterGroups we want to count
+     *   }
+     * })
+    **/
+    count<T extends RegisterGroupCountArgs>(
+      args?: Subset<T, RegisterGroupCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], RegisterGroupCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a RegisterGroup.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {RegisterGroupAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends RegisterGroupAggregateArgs>(args: Subset<T, RegisterGroupAggregateArgs>): Prisma.PrismaPromise<GetRegisterGroupAggregateType<T>>
+
+    /**
+     * Group by RegisterGroup.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {RegisterGroupGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends RegisterGroupGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: RegisterGroupGroupByArgs['orderBy'] }
+        : { orderBy?: RegisterGroupGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, RegisterGroupGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetRegisterGroupGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the RegisterGroup model
+   */
+  readonly fields: RegisterGroupFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for RegisterGroup.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__RegisterGroupClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    placements<T extends RegisterGroup$placementsArgs<ExtArgs> = {}>(args?: Subset<T, RegisterGroup$placementsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$RegisterPlacementPayload<ExtArgs>, T, "findMany"> | Null>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the RegisterGroup model
+   */ 
+  interface RegisterGroupFieldRefs {
+    readonly id: FieldRef<"RegisterGroup", 'String'>
+    readonly part: FieldRef<"RegisterGroup", 'Int'>
+    readonly label: FieldRef<"RegisterGroup", 'String'>
+    readonly pageStart: FieldRef<"RegisterGroup", 'Int'>
+    readonly pageEnd: FieldRef<"RegisterGroup", 'Int'>
+    readonly coverTitle: FieldRef<"RegisterGroup", 'String'>
+    readonly orderIndex: FieldRef<"RegisterGroup", 'Int'>
+    readonly createdAt: FieldRef<"RegisterGroup", 'DateTime'>
+    readonly updatedAt: FieldRef<"RegisterGroup", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * RegisterGroup findUnique
+   */
+  export type RegisterGroupFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RegisterGroup
+     */
+    select?: RegisterGroupSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RegisterGroupInclude<ExtArgs> | null
+    /**
+     * Filter, which RegisterGroup to fetch.
+     */
+    where: RegisterGroupWhereUniqueInput
+  }
+
+  /**
+   * RegisterGroup findUniqueOrThrow
+   */
+  export type RegisterGroupFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RegisterGroup
+     */
+    select?: RegisterGroupSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RegisterGroupInclude<ExtArgs> | null
+    /**
+     * Filter, which RegisterGroup to fetch.
+     */
+    where: RegisterGroupWhereUniqueInput
+  }
+
+  /**
+   * RegisterGroup findFirst
+   */
+  export type RegisterGroupFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RegisterGroup
+     */
+    select?: RegisterGroupSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RegisterGroupInclude<ExtArgs> | null
+    /**
+     * Filter, which RegisterGroup to fetch.
+     */
+    where?: RegisterGroupWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of RegisterGroups to fetch.
+     */
+    orderBy?: RegisterGroupOrderByWithRelationInput | RegisterGroupOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for RegisterGroups.
+     */
+    cursor?: RegisterGroupWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` RegisterGroups from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` RegisterGroups.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of RegisterGroups.
+     */
+    distinct?: RegisterGroupScalarFieldEnum | RegisterGroupScalarFieldEnum[]
+  }
+
+  /**
+   * RegisterGroup findFirstOrThrow
+   */
+  export type RegisterGroupFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RegisterGroup
+     */
+    select?: RegisterGroupSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RegisterGroupInclude<ExtArgs> | null
+    /**
+     * Filter, which RegisterGroup to fetch.
+     */
+    where?: RegisterGroupWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of RegisterGroups to fetch.
+     */
+    orderBy?: RegisterGroupOrderByWithRelationInput | RegisterGroupOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for RegisterGroups.
+     */
+    cursor?: RegisterGroupWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` RegisterGroups from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` RegisterGroups.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of RegisterGroups.
+     */
+    distinct?: RegisterGroupScalarFieldEnum | RegisterGroupScalarFieldEnum[]
+  }
+
+  /**
+   * RegisterGroup findMany
+   */
+  export type RegisterGroupFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RegisterGroup
+     */
+    select?: RegisterGroupSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RegisterGroupInclude<ExtArgs> | null
+    /**
+     * Filter, which RegisterGroups to fetch.
+     */
+    where?: RegisterGroupWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of RegisterGroups to fetch.
+     */
+    orderBy?: RegisterGroupOrderByWithRelationInput | RegisterGroupOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing RegisterGroups.
+     */
+    cursor?: RegisterGroupWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` RegisterGroups from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` RegisterGroups.
+     */
+    skip?: number
+    distinct?: RegisterGroupScalarFieldEnum | RegisterGroupScalarFieldEnum[]
+  }
+
+  /**
+   * RegisterGroup create
+   */
+  export type RegisterGroupCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RegisterGroup
+     */
+    select?: RegisterGroupSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RegisterGroupInclude<ExtArgs> | null
+    /**
+     * The data needed to create a RegisterGroup.
+     */
+    data: XOR<RegisterGroupCreateInput, RegisterGroupUncheckedCreateInput>
+  }
+
+  /**
+   * RegisterGroup createMany
+   */
+  export type RegisterGroupCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many RegisterGroups.
+     */
+    data: RegisterGroupCreateManyInput | RegisterGroupCreateManyInput[]
+  }
+
+  /**
+   * RegisterGroup createManyAndReturn
+   */
+  export type RegisterGroupCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RegisterGroup
+     */
+    select?: RegisterGroupSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * The data used to create many RegisterGroups.
+     */
+    data: RegisterGroupCreateManyInput | RegisterGroupCreateManyInput[]
+  }
+
+  /**
+   * RegisterGroup update
+   */
+  export type RegisterGroupUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RegisterGroup
+     */
+    select?: RegisterGroupSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RegisterGroupInclude<ExtArgs> | null
+    /**
+     * The data needed to update a RegisterGroup.
+     */
+    data: XOR<RegisterGroupUpdateInput, RegisterGroupUncheckedUpdateInput>
+    /**
+     * Choose, which RegisterGroup to update.
+     */
+    where: RegisterGroupWhereUniqueInput
+  }
+
+  /**
+   * RegisterGroup updateMany
+   */
+  export type RegisterGroupUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update RegisterGroups.
+     */
+    data: XOR<RegisterGroupUpdateManyMutationInput, RegisterGroupUncheckedUpdateManyInput>
+    /**
+     * Filter which RegisterGroups to update
+     */
+    where?: RegisterGroupWhereInput
+  }
+
+  /**
+   * RegisterGroup upsert
+   */
+  export type RegisterGroupUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RegisterGroup
+     */
+    select?: RegisterGroupSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RegisterGroupInclude<ExtArgs> | null
+    /**
+     * The filter to search for the RegisterGroup to update in case it exists.
+     */
+    where: RegisterGroupWhereUniqueInput
+    /**
+     * In case the RegisterGroup found by the `where` argument doesn't exist, create a new RegisterGroup with this data.
+     */
+    create: XOR<RegisterGroupCreateInput, RegisterGroupUncheckedCreateInput>
+    /**
+     * In case the RegisterGroup was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<RegisterGroupUpdateInput, RegisterGroupUncheckedUpdateInput>
+  }
+
+  /**
+   * RegisterGroup delete
+   */
+  export type RegisterGroupDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RegisterGroup
+     */
+    select?: RegisterGroupSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RegisterGroupInclude<ExtArgs> | null
+    /**
+     * Filter which RegisterGroup to delete.
+     */
+    where: RegisterGroupWhereUniqueInput
+  }
+
+  /**
+   * RegisterGroup deleteMany
+   */
+  export type RegisterGroupDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which RegisterGroups to delete
+     */
+    where?: RegisterGroupWhereInput
+  }
+
+  /**
+   * RegisterGroup.placements
+   */
+  export type RegisterGroup$placementsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RegisterPlacement
+     */
+    select?: RegisterPlacementSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RegisterPlacementInclude<ExtArgs> | null
+    where?: RegisterPlacementWhereInput
+    orderBy?: RegisterPlacementOrderByWithRelationInput | RegisterPlacementOrderByWithRelationInput[]
+    cursor?: RegisterPlacementWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: RegisterPlacementScalarFieldEnum | RegisterPlacementScalarFieldEnum[]
+  }
+
+  /**
+   * RegisterGroup without action
+   */
+  export type RegisterGroupDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RegisterGroup
+     */
+    select?: RegisterGroupSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RegisterGroupInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model RegisterPlacement
+   */
+
+  export type AggregateRegisterPlacement = {
+    _count: RegisterPlacementCountAggregateOutputType | null
+    _avg: RegisterPlacementAvgAggregateOutputType | null
+    _sum: RegisterPlacementSumAggregateOutputType | null
+    _min: RegisterPlacementMinAggregateOutputType | null
+    _max: RegisterPlacementMaxAggregateOutputType | null
+  }
+
+  export type RegisterPlacementAvgAggregateOutputType = {
+    page: number | null
+    orderInPage: number | null
+  }
+
+  export type RegisterPlacementSumAggregateOutputType = {
+    page: number | null
+    orderInPage: number | null
+  }
+
+  export type RegisterPlacementMinAggregateOutputType = {
+    id: string | null
+    assetId: string | null
+    groupId: string | null
+    page: number | null
+    orderInPage: number | null
+    layoutLines: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type RegisterPlacementMaxAggregateOutputType = {
+    id: string | null
+    assetId: string | null
+    groupId: string | null
+    page: number | null
+    orderInPage: number | null
+    layoutLines: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type RegisterPlacementCountAggregateOutputType = {
+    id: number
+    assetId: number
+    groupId: number
+    page: number
+    orderInPage: number
+    layoutLines: number
+    createdAt: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type RegisterPlacementAvgAggregateInputType = {
+    page?: true
+    orderInPage?: true
+  }
+
+  export type RegisterPlacementSumAggregateInputType = {
+    page?: true
+    orderInPage?: true
+  }
+
+  export type RegisterPlacementMinAggregateInputType = {
+    id?: true
+    assetId?: true
+    groupId?: true
+    page?: true
+    orderInPage?: true
+    layoutLines?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type RegisterPlacementMaxAggregateInputType = {
+    id?: true
+    assetId?: true
+    groupId?: true
+    page?: true
+    orderInPage?: true
+    layoutLines?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type RegisterPlacementCountAggregateInputType = {
+    id?: true
+    assetId?: true
+    groupId?: true
+    page?: true
+    orderInPage?: true
+    layoutLines?: true
+    createdAt?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type RegisterPlacementAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which RegisterPlacement to aggregate.
+     */
+    where?: RegisterPlacementWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of RegisterPlacements to fetch.
+     */
+    orderBy?: RegisterPlacementOrderByWithRelationInput | RegisterPlacementOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: RegisterPlacementWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` RegisterPlacements from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` RegisterPlacements.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned RegisterPlacements
+    **/
+    _count?: true | RegisterPlacementCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: RegisterPlacementAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: RegisterPlacementSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: RegisterPlacementMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: RegisterPlacementMaxAggregateInputType
+  }
+
+  export type GetRegisterPlacementAggregateType<T extends RegisterPlacementAggregateArgs> = {
+        [P in keyof T & keyof AggregateRegisterPlacement]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateRegisterPlacement[P]>
+      : GetScalarType<T[P], AggregateRegisterPlacement[P]>
+  }
+
+
+
+
+  export type RegisterPlacementGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: RegisterPlacementWhereInput
+    orderBy?: RegisterPlacementOrderByWithAggregationInput | RegisterPlacementOrderByWithAggregationInput[]
+    by: RegisterPlacementScalarFieldEnum[] | RegisterPlacementScalarFieldEnum
+    having?: RegisterPlacementScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: RegisterPlacementCountAggregateInputType | true
+    _avg?: RegisterPlacementAvgAggregateInputType
+    _sum?: RegisterPlacementSumAggregateInputType
+    _min?: RegisterPlacementMinAggregateInputType
+    _max?: RegisterPlacementMaxAggregateInputType
+  }
+
+  export type RegisterPlacementGroupByOutputType = {
+    id: string
+    assetId: string
+    groupId: string
+    page: number
+    orderInPage: number
+    layoutLines: string | null
+    createdAt: Date
+    updatedAt: Date
+    _count: RegisterPlacementCountAggregateOutputType | null
+    _avg: RegisterPlacementAvgAggregateOutputType | null
+    _sum: RegisterPlacementSumAggregateOutputType | null
+    _min: RegisterPlacementMinAggregateOutputType | null
+    _max: RegisterPlacementMaxAggregateOutputType | null
+  }
+
+  type GetRegisterPlacementGroupByPayload<T extends RegisterPlacementGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<RegisterPlacementGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof RegisterPlacementGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], RegisterPlacementGroupByOutputType[P]>
+            : GetScalarType<T[P], RegisterPlacementGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type RegisterPlacementSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    assetId?: boolean
+    groupId?: boolean
+    page?: boolean
+    orderInPage?: boolean
+    layoutLines?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    asset?: boolean | AssetDefaultArgs<ExtArgs>
+    group?: boolean | RegisterGroupDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["registerPlacement"]>
+
+  export type RegisterPlacementSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    assetId?: boolean
+    groupId?: boolean
+    page?: boolean
+    orderInPage?: boolean
+    layoutLines?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    asset?: boolean | AssetDefaultArgs<ExtArgs>
+    group?: boolean | RegisterGroupDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["registerPlacement"]>
+
+  export type RegisterPlacementSelectScalar = {
+    id?: boolean
+    assetId?: boolean
+    groupId?: boolean
+    page?: boolean
+    orderInPage?: boolean
+    layoutLines?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }
+
+  export type RegisterPlacementInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    asset?: boolean | AssetDefaultArgs<ExtArgs>
+    group?: boolean | RegisterGroupDefaultArgs<ExtArgs>
+  }
+  export type RegisterPlacementIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    asset?: boolean | AssetDefaultArgs<ExtArgs>
+    group?: boolean | RegisterGroupDefaultArgs<ExtArgs>
+  }
+
+  export type $RegisterPlacementPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "RegisterPlacement"
+    objects: {
+      asset: Prisma.$AssetPayload<ExtArgs>
+      group: Prisma.$RegisterGroupPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      assetId: string
+      groupId: string
+      page: number
+      orderInPage: number
+      layoutLines: string | null
+      createdAt: Date
+      updatedAt: Date
+    }, ExtArgs["result"]["registerPlacement"]>
+    composites: {}
+  }
+
+  type RegisterPlacementGetPayload<S extends boolean | null | undefined | RegisterPlacementDefaultArgs> = $Result.GetResult<Prisma.$RegisterPlacementPayload, S>
+
+  type RegisterPlacementCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = 
+    Omit<RegisterPlacementFindManyArgs, 'select' | 'include' | 'distinct'> & {
+      select?: RegisterPlacementCountAggregateInputType | true
+    }
+
+  export interface RegisterPlacementDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['RegisterPlacement'], meta: { name: 'RegisterPlacement' } }
+    /**
+     * Find zero or one RegisterPlacement that matches the filter.
+     * @param {RegisterPlacementFindUniqueArgs} args - Arguments to find a RegisterPlacement
+     * @example
+     * // Get one RegisterPlacement
+     * const registerPlacement = await prisma.registerPlacement.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends RegisterPlacementFindUniqueArgs>(args: SelectSubset<T, RegisterPlacementFindUniqueArgs<ExtArgs>>): Prisma__RegisterPlacementClient<$Result.GetResult<Prisma.$RegisterPlacementPayload<ExtArgs>, T, "findUnique"> | null, null, ExtArgs>
+
+    /**
+     * Find one RegisterPlacement that matches the filter or throw an error with `error.code='P2025'` 
+     * if no matches were found.
+     * @param {RegisterPlacementFindUniqueOrThrowArgs} args - Arguments to find a RegisterPlacement
+     * @example
+     * // Get one RegisterPlacement
+     * const registerPlacement = await prisma.registerPlacement.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends RegisterPlacementFindUniqueOrThrowArgs>(args: SelectSubset<T, RegisterPlacementFindUniqueOrThrowArgs<ExtArgs>>): Prisma__RegisterPlacementClient<$Result.GetResult<Prisma.$RegisterPlacementPayload<ExtArgs>, T, "findUniqueOrThrow">, never, ExtArgs>
+
+    /**
+     * Find the first RegisterPlacement that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {RegisterPlacementFindFirstArgs} args - Arguments to find a RegisterPlacement
+     * @example
+     * // Get one RegisterPlacement
+     * const registerPlacement = await prisma.registerPlacement.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends RegisterPlacementFindFirstArgs>(args?: SelectSubset<T, RegisterPlacementFindFirstArgs<ExtArgs>>): Prisma__RegisterPlacementClient<$Result.GetResult<Prisma.$RegisterPlacementPayload<ExtArgs>, T, "findFirst"> | null, null, ExtArgs>
+
+    /**
+     * Find the first RegisterPlacement that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {RegisterPlacementFindFirstOrThrowArgs} args - Arguments to find a RegisterPlacement
+     * @example
+     * // Get one RegisterPlacement
+     * const registerPlacement = await prisma.registerPlacement.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends RegisterPlacementFindFirstOrThrowArgs>(args?: SelectSubset<T, RegisterPlacementFindFirstOrThrowArgs<ExtArgs>>): Prisma__RegisterPlacementClient<$Result.GetResult<Prisma.$RegisterPlacementPayload<ExtArgs>, T, "findFirstOrThrow">, never, ExtArgs>
+
+    /**
+     * Find zero or more RegisterPlacements that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {RegisterPlacementFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all RegisterPlacements
+     * const registerPlacements = await prisma.registerPlacement.findMany()
+     * 
+     * // Get first 10 RegisterPlacements
+     * const registerPlacements = await prisma.registerPlacement.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const registerPlacementWithIdOnly = await prisma.registerPlacement.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends RegisterPlacementFindManyArgs>(args?: SelectSubset<T, RegisterPlacementFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$RegisterPlacementPayload<ExtArgs>, T, "findMany">>
+
+    /**
+     * Create a RegisterPlacement.
+     * @param {RegisterPlacementCreateArgs} args - Arguments to create a RegisterPlacement.
+     * @example
+     * // Create one RegisterPlacement
+     * const RegisterPlacement = await prisma.registerPlacement.create({
+     *   data: {
+     *     // ... data to create a RegisterPlacement
+     *   }
+     * })
+     * 
+     */
+    create<T extends RegisterPlacementCreateArgs>(args: SelectSubset<T, RegisterPlacementCreateArgs<ExtArgs>>): Prisma__RegisterPlacementClient<$Result.GetResult<Prisma.$RegisterPlacementPayload<ExtArgs>, T, "create">, never, ExtArgs>
+
+    /**
+     * Create many RegisterPlacements.
+     * @param {RegisterPlacementCreateManyArgs} args - Arguments to create many RegisterPlacements.
+     * @example
+     * // Create many RegisterPlacements
+     * const registerPlacement = await prisma.registerPlacement.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends RegisterPlacementCreateManyArgs>(args?: SelectSubset<T, RegisterPlacementCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many RegisterPlacements and returns the data saved in the database.
+     * @param {RegisterPlacementCreateManyAndReturnArgs} args - Arguments to create many RegisterPlacements.
+     * @example
+     * // Create many RegisterPlacements
+     * const registerPlacement = await prisma.registerPlacement.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many RegisterPlacements and only return the `id`
+     * const registerPlacementWithIdOnly = await prisma.registerPlacement.createManyAndReturn({ 
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends RegisterPlacementCreateManyAndReturnArgs>(args?: SelectSubset<T, RegisterPlacementCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$RegisterPlacementPayload<ExtArgs>, T, "createManyAndReturn">>
+
+    /**
+     * Delete a RegisterPlacement.
+     * @param {RegisterPlacementDeleteArgs} args - Arguments to delete one RegisterPlacement.
+     * @example
+     * // Delete one RegisterPlacement
+     * const RegisterPlacement = await prisma.registerPlacement.delete({
+     *   where: {
+     *     // ... filter to delete one RegisterPlacement
+     *   }
+     * })
+     * 
+     */
+    delete<T extends RegisterPlacementDeleteArgs>(args: SelectSubset<T, RegisterPlacementDeleteArgs<ExtArgs>>): Prisma__RegisterPlacementClient<$Result.GetResult<Prisma.$RegisterPlacementPayload<ExtArgs>, T, "delete">, never, ExtArgs>
+
+    /**
+     * Update one RegisterPlacement.
+     * @param {RegisterPlacementUpdateArgs} args - Arguments to update one RegisterPlacement.
+     * @example
+     * // Update one RegisterPlacement
+     * const registerPlacement = await prisma.registerPlacement.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends RegisterPlacementUpdateArgs>(args: SelectSubset<T, RegisterPlacementUpdateArgs<ExtArgs>>): Prisma__RegisterPlacementClient<$Result.GetResult<Prisma.$RegisterPlacementPayload<ExtArgs>, T, "update">, never, ExtArgs>
+
+    /**
+     * Delete zero or more RegisterPlacements.
+     * @param {RegisterPlacementDeleteManyArgs} args - Arguments to filter RegisterPlacements to delete.
+     * @example
+     * // Delete a few RegisterPlacements
+     * const { count } = await prisma.registerPlacement.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends RegisterPlacementDeleteManyArgs>(args?: SelectSubset<T, RegisterPlacementDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more RegisterPlacements.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {RegisterPlacementUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many RegisterPlacements
+     * const registerPlacement = await prisma.registerPlacement.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends RegisterPlacementUpdateManyArgs>(args: SelectSubset<T, RegisterPlacementUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create or update one RegisterPlacement.
+     * @param {RegisterPlacementUpsertArgs} args - Arguments to update or create a RegisterPlacement.
+     * @example
+     * // Update or create a RegisterPlacement
+     * const registerPlacement = await prisma.registerPlacement.upsert({
+     *   create: {
+     *     // ... data to create a RegisterPlacement
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the RegisterPlacement we want to update
+     *   }
+     * })
+     */
+    upsert<T extends RegisterPlacementUpsertArgs>(args: SelectSubset<T, RegisterPlacementUpsertArgs<ExtArgs>>): Prisma__RegisterPlacementClient<$Result.GetResult<Prisma.$RegisterPlacementPayload<ExtArgs>, T, "upsert">, never, ExtArgs>
+
+
+    /**
+     * Count the number of RegisterPlacements.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {RegisterPlacementCountArgs} args - Arguments to filter RegisterPlacements to count.
+     * @example
+     * // Count the number of RegisterPlacements
+     * const count = await prisma.registerPlacement.count({
+     *   where: {
+     *     // ... the filter for the RegisterPlacements we want to count
+     *   }
+     * })
+    **/
+    count<T extends RegisterPlacementCountArgs>(
+      args?: Subset<T, RegisterPlacementCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], RegisterPlacementCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a RegisterPlacement.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {RegisterPlacementAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends RegisterPlacementAggregateArgs>(args: Subset<T, RegisterPlacementAggregateArgs>): Prisma.PrismaPromise<GetRegisterPlacementAggregateType<T>>
+
+    /**
+     * Group by RegisterPlacement.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {RegisterPlacementGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends RegisterPlacementGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: RegisterPlacementGroupByArgs['orderBy'] }
+        : { orderBy?: RegisterPlacementGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, RegisterPlacementGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetRegisterPlacementGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the RegisterPlacement model
+   */
+  readonly fields: RegisterPlacementFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for RegisterPlacement.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__RegisterPlacementClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    asset<T extends AssetDefaultArgs<ExtArgs> = {}>(args?: Subset<T, AssetDefaultArgs<ExtArgs>>): Prisma__AssetClient<$Result.GetResult<Prisma.$AssetPayload<ExtArgs>, T, "findUniqueOrThrow"> | Null, Null, ExtArgs>
+    group<T extends RegisterGroupDefaultArgs<ExtArgs> = {}>(args?: Subset<T, RegisterGroupDefaultArgs<ExtArgs>>): Prisma__RegisterGroupClient<$Result.GetResult<Prisma.$RegisterGroupPayload<ExtArgs>, T, "findUniqueOrThrow"> | Null, Null, ExtArgs>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the RegisterPlacement model
+   */ 
+  interface RegisterPlacementFieldRefs {
+    readonly id: FieldRef<"RegisterPlacement", 'String'>
+    readonly assetId: FieldRef<"RegisterPlacement", 'String'>
+    readonly groupId: FieldRef<"RegisterPlacement", 'String'>
+    readonly page: FieldRef<"RegisterPlacement", 'Int'>
+    readonly orderInPage: FieldRef<"RegisterPlacement", 'Int'>
+    readonly layoutLines: FieldRef<"RegisterPlacement", 'String'>
+    readonly createdAt: FieldRef<"RegisterPlacement", 'DateTime'>
+    readonly updatedAt: FieldRef<"RegisterPlacement", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * RegisterPlacement findUnique
+   */
+  export type RegisterPlacementFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RegisterPlacement
+     */
+    select?: RegisterPlacementSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RegisterPlacementInclude<ExtArgs> | null
+    /**
+     * Filter, which RegisterPlacement to fetch.
+     */
+    where: RegisterPlacementWhereUniqueInput
+  }
+
+  /**
+   * RegisterPlacement findUniqueOrThrow
+   */
+  export type RegisterPlacementFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RegisterPlacement
+     */
+    select?: RegisterPlacementSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RegisterPlacementInclude<ExtArgs> | null
+    /**
+     * Filter, which RegisterPlacement to fetch.
+     */
+    where: RegisterPlacementWhereUniqueInput
+  }
+
+  /**
+   * RegisterPlacement findFirst
+   */
+  export type RegisterPlacementFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RegisterPlacement
+     */
+    select?: RegisterPlacementSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RegisterPlacementInclude<ExtArgs> | null
+    /**
+     * Filter, which RegisterPlacement to fetch.
+     */
+    where?: RegisterPlacementWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of RegisterPlacements to fetch.
+     */
+    orderBy?: RegisterPlacementOrderByWithRelationInput | RegisterPlacementOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for RegisterPlacements.
+     */
+    cursor?: RegisterPlacementWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` RegisterPlacements from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` RegisterPlacements.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of RegisterPlacements.
+     */
+    distinct?: RegisterPlacementScalarFieldEnum | RegisterPlacementScalarFieldEnum[]
+  }
+
+  /**
+   * RegisterPlacement findFirstOrThrow
+   */
+  export type RegisterPlacementFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RegisterPlacement
+     */
+    select?: RegisterPlacementSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RegisterPlacementInclude<ExtArgs> | null
+    /**
+     * Filter, which RegisterPlacement to fetch.
+     */
+    where?: RegisterPlacementWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of RegisterPlacements to fetch.
+     */
+    orderBy?: RegisterPlacementOrderByWithRelationInput | RegisterPlacementOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for RegisterPlacements.
+     */
+    cursor?: RegisterPlacementWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` RegisterPlacements from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` RegisterPlacements.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of RegisterPlacements.
+     */
+    distinct?: RegisterPlacementScalarFieldEnum | RegisterPlacementScalarFieldEnum[]
+  }
+
+  /**
+   * RegisterPlacement findMany
+   */
+  export type RegisterPlacementFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RegisterPlacement
+     */
+    select?: RegisterPlacementSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RegisterPlacementInclude<ExtArgs> | null
+    /**
+     * Filter, which RegisterPlacements to fetch.
+     */
+    where?: RegisterPlacementWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of RegisterPlacements to fetch.
+     */
+    orderBy?: RegisterPlacementOrderByWithRelationInput | RegisterPlacementOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing RegisterPlacements.
+     */
+    cursor?: RegisterPlacementWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` RegisterPlacements from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` RegisterPlacements.
+     */
+    skip?: number
+    distinct?: RegisterPlacementScalarFieldEnum | RegisterPlacementScalarFieldEnum[]
+  }
+
+  /**
+   * RegisterPlacement create
+   */
+  export type RegisterPlacementCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RegisterPlacement
+     */
+    select?: RegisterPlacementSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RegisterPlacementInclude<ExtArgs> | null
+    /**
+     * The data needed to create a RegisterPlacement.
+     */
+    data: XOR<RegisterPlacementCreateInput, RegisterPlacementUncheckedCreateInput>
+  }
+
+  /**
+   * RegisterPlacement createMany
+   */
+  export type RegisterPlacementCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many RegisterPlacements.
+     */
+    data: RegisterPlacementCreateManyInput | RegisterPlacementCreateManyInput[]
+  }
+
+  /**
+   * RegisterPlacement createManyAndReturn
+   */
+  export type RegisterPlacementCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RegisterPlacement
+     */
+    select?: RegisterPlacementSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * The data used to create many RegisterPlacements.
+     */
+    data: RegisterPlacementCreateManyInput | RegisterPlacementCreateManyInput[]
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RegisterPlacementIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * RegisterPlacement update
+   */
+  export type RegisterPlacementUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RegisterPlacement
+     */
+    select?: RegisterPlacementSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RegisterPlacementInclude<ExtArgs> | null
+    /**
+     * The data needed to update a RegisterPlacement.
+     */
+    data: XOR<RegisterPlacementUpdateInput, RegisterPlacementUncheckedUpdateInput>
+    /**
+     * Choose, which RegisterPlacement to update.
+     */
+    where: RegisterPlacementWhereUniqueInput
+  }
+
+  /**
+   * RegisterPlacement updateMany
+   */
+  export type RegisterPlacementUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update RegisterPlacements.
+     */
+    data: XOR<RegisterPlacementUpdateManyMutationInput, RegisterPlacementUncheckedUpdateManyInput>
+    /**
+     * Filter which RegisterPlacements to update
+     */
+    where?: RegisterPlacementWhereInput
+  }
+
+  /**
+   * RegisterPlacement upsert
+   */
+  export type RegisterPlacementUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RegisterPlacement
+     */
+    select?: RegisterPlacementSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RegisterPlacementInclude<ExtArgs> | null
+    /**
+     * The filter to search for the RegisterPlacement to update in case it exists.
+     */
+    where: RegisterPlacementWhereUniqueInput
+    /**
+     * In case the RegisterPlacement found by the `where` argument doesn't exist, create a new RegisterPlacement with this data.
+     */
+    create: XOR<RegisterPlacementCreateInput, RegisterPlacementUncheckedCreateInput>
+    /**
+     * In case the RegisterPlacement was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<RegisterPlacementUpdateInput, RegisterPlacementUncheckedUpdateInput>
+  }
+
+  /**
+   * RegisterPlacement delete
+   */
+  export type RegisterPlacementDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RegisterPlacement
+     */
+    select?: RegisterPlacementSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RegisterPlacementInclude<ExtArgs> | null
+    /**
+     * Filter which RegisterPlacement to delete.
+     */
+    where: RegisterPlacementWhereUniqueInput
+  }
+
+  /**
+   * RegisterPlacement deleteMany
+   */
+  export type RegisterPlacementDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which RegisterPlacements to delete
+     */
+    where?: RegisterPlacementWhereInput
+  }
+
+  /**
+   * RegisterPlacement without action
+   */
+  export type RegisterPlacementDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RegisterPlacement
+     */
+    select?: RegisterPlacementSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RegisterPlacementInclude<ExtArgs> | null
   }
 
 
@@ -6192,6 +8503,35 @@ export namespace Prisma {
   export type AssetScalarFieldEnum = (typeof AssetScalarFieldEnum)[keyof typeof AssetScalarFieldEnum]
 
 
+  export const RegisterGroupScalarFieldEnum: {
+    id: 'id',
+    part: 'part',
+    label: 'label',
+    pageStart: 'pageStart',
+    pageEnd: 'pageEnd',
+    coverTitle: 'coverTitle',
+    orderIndex: 'orderIndex',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+  };
+
+  export type RegisterGroupScalarFieldEnum = (typeof RegisterGroupScalarFieldEnum)[keyof typeof RegisterGroupScalarFieldEnum]
+
+
+  export const RegisterPlacementScalarFieldEnum: {
+    id: 'id',
+    assetId: 'assetId',
+    groupId: 'groupId',
+    page: 'page',
+    orderInPage: 'orderInPage',
+    layoutLines: 'layoutLines',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+  };
+
+  export type RegisterPlacementScalarFieldEnum = (typeof RegisterPlacementScalarFieldEnum)[keyof typeof RegisterPlacementScalarFieldEnum]
+
+
   export const SortOrder: {
     asc: 'asc',
     desc: 'desc'
@@ -6238,6 +8578,13 @@ export namespace Prisma {
    * Reference to a field of type 'Int'
    */
   export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int'>
+    
+
+
+  /**
+   * Reference to a field of type 'Float'
+   */
+  export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
     
   /**
    * Deep Input Types
@@ -6477,6 +8824,7 @@ export namespace Prisma {
     category?: XOR<CategoryRelationFilter, CategoryWhereInput>
     equipmentType?: XOR<EquipmentTypeRelationFilter, EquipmentTypeWhereInput>
     location?: XOR<LocationRelationFilter, LocationWhereInput>
+    placements?: RegisterPlacementListRelationFilter
   }
 
   export type AssetOrderByWithRelationInput = {
@@ -6502,6 +8850,7 @@ export namespace Prisma {
     category?: CategoryOrderByWithRelationInput
     equipmentType?: EquipmentTypeOrderByWithRelationInput
     location?: LocationOrderByWithRelationInput
+    placements?: RegisterPlacementOrderByRelationAggregateInput
   }
 
   export type AssetWhereUniqueInput = Prisma.AtLeast<{
@@ -6530,6 +8879,7 @@ export namespace Prisma {
     category?: XOR<CategoryRelationFilter, CategoryWhereInput>
     equipmentType?: XOR<EquipmentTypeRelationFilter, EquipmentTypeWhereInput>
     location?: XOR<LocationRelationFilter, LocationWhereInput>
+    placements?: RegisterPlacementListRelationFilter
   }, "id" | "assetNumber">
 
   export type AssetOrderByWithAggregationInput = {
@@ -6582,6 +8932,160 @@ export namespace Prisma {
     locationId?: StringWithAggregatesFilter<"Asset"> | string
     createdAt?: DateTimeWithAggregatesFilter<"Asset"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"Asset"> | Date | string
+  }
+
+  export type RegisterGroupWhereInput = {
+    AND?: RegisterGroupWhereInput | RegisterGroupWhereInput[]
+    OR?: RegisterGroupWhereInput[]
+    NOT?: RegisterGroupWhereInput | RegisterGroupWhereInput[]
+    id?: StringFilter<"RegisterGroup"> | string
+    part?: IntFilter<"RegisterGroup"> | number
+    label?: StringFilter<"RegisterGroup"> | string
+    pageStart?: IntFilter<"RegisterGroup"> | number
+    pageEnd?: IntFilter<"RegisterGroup"> | number
+    coverTitle?: StringNullableFilter<"RegisterGroup"> | string | null
+    orderIndex?: IntFilter<"RegisterGroup"> | number
+    createdAt?: DateTimeFilter<"RegisterGroup"> | Date | string
+    updatedAt?: DateTimeFilter<"RegisterGroup"> | Date | string
+    placements?: RegisterPlacementListRelationFilter
+  }
+
+  export type RegisterGroupOrderByWithRelationInput = {
+    id?: SortOrder
+    part?: SortOrder
+    label?: SortOrder
+    pageStart?: SortOrder
+    pageEnd?: SortOrder
+    coverTitle?: SortOrderInput | SortOrder
+    orderIndex?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    placements?: RegisterPlacementOrderByRelationAggregateInput
+  }
+
+  export type RegisterGroupWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    part_label?: RegisterGroupPartLabelCompoundUniqueInput
+    AND?: RegisterGroupWhereInput | RegisterGroupWhereInput[]
+    OR?: RegisterGroupWhereInput[]
+    NOT?: RegisterGroupWhereInput | RegisterGroupWhereInput[]
+    part?: IntFilter<"RegisterGroup"> | number
+    label?: StringFilter<"RegisterGroup"> | string
+    pageStart?: IntFilter<"RegisterGroup"> | number
+    pageEnd?: IntFilter<"RegisterGroup"> | number
+    coverTitle?: StringNullableFilter<"RegisterGroup"> | string | null
+    orderIndex?: IntFilter<"RegisterGroup"> | number
+    createdAt?: DateTimeFilter<"RegisterGroup"> | Date | string
+    updatedAt?: DateTimeFilter<"RegisterGroup"> | Date | string
+    placements?: RegisterPlacementListRelationFilter
+  }, "id" | "part_label">
+
+  export type RegisterGroupOrderByWithAggregationInput = {
+    id?: SortOrder
+    part?: SortOrder
+    label?: SortOrder
+    pageStart?: SortOrder
+    pageEnd?: SortOrder
+    coverTitle?: SortOrderInput | SortOrder
+    orderIndex?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    _count?: RegisterGroupCountOrderByAggregateInput
+    _avg?: RegisterGroupAvgOrderByAggregateInput
+    _max?: RegisterGroupMaxOrderByAggregateInput
+    _min?: RegisterGroupMinOrderByAggregateInput
+    _sum?: RegisterGroupSumOrderByAggregateInput
+  }
+
+  export type RegisterGroupScalarWhereWithAggregatesInput = {
+    AND?: RegisterGroupScalarWhereWithAggregatesInput | RegisterGroupScalarWhereWithAggregatesInput[]
+    OR?: RegisterGroupScalarWhereWithAggregatesInput[]
+    NOT?: RegisterGroupScalarWhereWithAggregatesInput | RegisterGroupScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"RegisterGroup"> | string
+    part?: IntWithAggregatesFilter<"RegisterGroup"> | number
+    label?: StringWithAggregatesFilter<"RegisterGroup"> | string
+    pageStart?: IntWithAggregatesFilter<"RegisterGroup"> | number
+    pageEnd?: IntWithAggregatesFilter<"RegisterGroup"> | number
+    coverTitle?: StringNullableWithAggregatesFilter<"RegisterGroup"> | string | null
+    orderIndex?: IntWithAggregatesFilter<"RegisterGroup"> | number
+    createdAt?: DateTimeWithAggregatesFilter<"RegisterGroup"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"RegisterGroup"> | Date | string
+  }
+
+  export type RegisterPlacementWhereInput = {
+    AND?: RegisterPlacementWhereInput | RegisterPlacementWhereInput[]
+    OR?: RegisterPlacementWhereInput[]
+    NOT?: RegisterPlacementWhereInput | RegisterPlacementWhereInput[]
+    id?: StringFilter<"RegisterPlacement"> | string
+    assetId?: StringFilter<"RegisterPlacement"> | string
+    groupId?: StringFilter<"RegisterPlacement"> | string
+    page?: IntFilter<"RegisterPlacement"> | number
+    orderInPage?: IntFilter<"RegisterPlacement"> | number
+    layoutLines?: StringNullableFilter<"RegisterPlacement"> | string | null
+    createdAt?: DateTimeFilter<"RegisterPlacement"> | Date | string
+    updatedAt?: DateTimeFilter<"RegisterPlacement"> | Date | string
+    asset?: XOR<AssetRelationFilter, AssetWhereInput>
+    group?: XOR<RegisterGroupRelationFilter, RegisterGroupWhereInput>
+  }
+
+  export type RegisterPlacementOrderByWithRelationInput = {
+    id?: SortOrder
+    assetId?: SortOrder
+    groupId?: SortOrder
+    page?: SortOrder
+    orderInPage?: SortOrder
+    layoutLines?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    asset?: AssetOrderByWithRelationInput
+    group?: RegisterGroupOrderByWithRelationInput
+  }
+
+  export type RegisterPlacementWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    assetId_groupId?: RegisterPlacementAssetIdGroupIdCompoundUniqueInput
+    AND?: RegisterPlacementWhereInput | RegisterPlacementWhereInput[]
+    OR?: RegisterPlacementWhereInput[]
+    NOT?: RegisterPlacementWhereInput | RegisterPlacementWhereInput[]
+    assetId?: StringFilter<"RegisterPlacement"> | string
+    groupId?: StringFilter<"RegisterPlacement"> | string
+    page?: IntFilter<"RegisterPlacement"> | number
+    orderInPage?: IntFilter<"RegisterPlacement"> | number
+    layoutLines?: StringNullableFilter<"RegisterPlacement"> | string | null
+    createdAt?: DateTimeFilter<"RegisterPlacement"> | Date | string
+    updatedAt?: DateTimeFilter<"RegisterPlacement"> | Date | string
+    asset?: XOR<AssetRelationFilter, AssetWhereInput>
+    group?: XOR<RegisterGroupRelationFilter, RegisterGroupWhereInput>
+  }, "id" | "assetId_groupId">
+
+  export type RegisterPlacementOrderByWithAggregationInput = {
+    id?: SortOrder
+    assetId?: SortOrder
+    groupId?: SortOrder
+    page?: SortOrder
+    orderInPage?: SortOrder
+    layoutLines?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    _count?: RegisterPlacementCountOrderByAggregateInput
+    _avg?: RegisterPlacementAvgOrderByAggregateInput
+    _max?: RegisterPlacementMaxOrderByAggregateInput
+    _min?: RegisterPlacementMinOrderByAggregateInput
+    _sum?: RegisterPlacementSumOrderByAggregateInput
+  }
+
+  export type RegisterPlacementScalarWhereWithAggregatesInput = {
+    AND?: RegisterPlacementScalarWhereWithAggregatesInput | RegisterPlacementScalarWhereWithAggregatesInput[]
+    OR?: RegisterPlacementScalarWhereWithAggregatesInput[]
+    NOT?: RegisterPlacementScalarWhereWithAggregatesInput | RegisterPlacementScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"RegisterPlacement"> | string
+    assetId?: StringWithAggregatesFilter<"RegisterPlacement"> | string
+    groupId?: StringWithAggregatesFilter<"RegisterPlacement"> | string
+    page?: IntWithAggregatesFilter<"RegisterPlacement"> | number
+    orderInPage?: IntWithAggregatesFilter<"RegisterPlacement"> | number
+    layoutLines?: StringNullableWithAggregatesFilter<"RegisterPlacement"> | string | null
+    createdAt?: DateTimeWithAggregatesFilter<"RegisterPlacement"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"RegisterPlacement"> | Date | string
   }
 
   export type UserCreateInput = {
@@ -6826,6 +9330,7 @@ export namespace Prisma {
     category: CategoryCreateNestedOneWithoutAssetsInput
     equipmentType: EquipmentTypeCreateNestedOneWithoutAssetsInput
     location: LocationCreateNestedOneWithoutAssetsInput
+    placements?: RegisterPlacementCreateNestedManyWithoutAssetInput
   }
 
   export type AssetUncheckedCreateInput = {
@@ -6848,6 +9353,7 @@ export namespace Prisma {
     locationId: string
     createdAt?: Date | string
     updatedAt?: Date | string
+    placements?: RegisterPlacementUncheckedCreateNestedManyWithoutAssetInput
   }
 
   export type AssetUpdateInput = {
@@ -6870,6 +9376,7 @@ export namespace Prisma {
     category?: CategoryUpdateOneRequiredWithoutAssetsNestedInput
     equipmentType?: EquipmentTypeUpdateOneRequiredWithoutAssetsNestedInput
     location?: LocationUpdateOneRequiredWithoutAssetsNestedInput
+    placements?: RegisterPlacementUpdateManyWithoutAssetNestedInput
   }
 
   export type AssetUncheckedUpdateInput = {
@@ -6892,6 +9399,7 @@ export namespace Prisma {
     locationId?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    placements?: RegisterPlacementUncheckedUpdateManyWithoutAssetNestedInput
   }
 
   export type AssetCreateManyInput = {
@@ -6953,6 +9461,169 @@ export namespace Prisma {
     categoryId?: StringFieldUpdateOperationsInput | string
     equipmentTypeId?: StringFieldUpdateOperationsInput | string
     locationId?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type RegisterGroupCreateInput = {
+    id?: string
+    part: number
+    label: string
+    pageStart: number
+    pageEnd: number
+    coverTitle?: string | null
+    orderIndex?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    placements?: RegisterPlacementCreateNestedManyWithoutGroupInput
+  }
+
+  export type RegisterGroupUncheckedCreateInput = {
+    id?: string
+    part: number
+    label: string
+    pageStart: number
+    pageEnd: number
+    coverTitle?: string | null
+    orderIndex?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    placements?: RegisterPlacementUncheckedCreateNestedManyWithoutGroupInput
+  }
+
+  export type RegisterGroupUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    part?: IntFieldUpdateOperationsInput | number
+    label?: StringFieldUpdateOperationsInput | string
+    pageStart?: IntFieldUpdateOperationsInput | number
+    pageEnd?: IntFieldUpdateOperationsInput | number
+    coverTitle?: NullableStringFieldUpdateOperationsInput | string | null
+    orderIndex?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    placements?: RegisterPlacementUpdateManyWithoutGroupNestedInput
+  }
+
+  export type RegisterGroupUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    part?: IntFieldUpdateOperationsInput | number
+    label?: StringFieldUpdateOperationsInput | string
+    pageStart?: IntFieldUpdateOperationsInput | number
+    pageEnd?: IntFieldUpdateOperationsInput | number
+    coverTitle?: NullableStringFieldUpdateOperationsInput | string | null
+    orderIndex?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    placements?: RegisterPlacementUncheckedUpdateManyWithoutGroupNestedInput
+  }
+
+  export type RegisterGroupCreateManyInput = {
+    id?: string
+    part: number
+    label: string
+    pageStart: number
+    pageEnd: number
+    coverTitle?: string | null
+    orderIndex?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type RegisterGroupUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    part?: IntFieldUpdateOperationsInput | number
+    label?: StringFieldUpdateOperationsInput | string
+    pageStart?: IntFieldUpdateOperationsInput | number
+    pageEnd?: IntFieldUpdateOperationsInput | number
+    coverTitle?: NullableStringFieldUpdateOperationsInput | string | null
+    orderIndex?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type RegisterGroupUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    part?: IntFieldUpdateOperationsInput | number
+    label?: StringFieldUpdateOperationsInput | string
+    pageStart?: IntFieldUpdateOperationsInput | number
+    pageEnd?: IntFieldUpdateOperationsInput | number
+    coverTitle?: NullableStringFieldUpdateOperationsInput | string | null
+    orderIndex?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type RegisterPlacementCreateInput = {
+    id?: string
+    page: number
+    orderInPage?: number
+    layoutLines?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    asset: AssetCreateNestedOneWithoutPlacementsInput
+    group: RegisterGroupCreateNestedOneWithoutPlacementsInput
+  }
+
+  export type RegisterPlacementUncheckedCreateInput = {
+    id?: string
+    assetId: string
+    groupId: string
+    page: number
+    orderInPage?: number
+    layoutLines?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type RegisterPlacementUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    page?: IntFieldUpdateOperationsInput | number
+    orderInPage?: IntFieldUpdateOperationsInput | number
+    layoutLines?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    asset?: AssetUpdateOneRequiredWithoutPlacementsNestedInput
+    group?: RegisterGroupUpdateOneRequiredWithoutPlacementsNestedInput
+  }
+
+  export type RegisterPlacementUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    assetId?: StringFieldUpdateOperationsInput | string
+    groupId?: StringFieldUpdateOperationsInput | string
+    page?: IntFieldUpdateOperationsInput | number
+    orderInPage?: IntFieldUpdateOperationsInput | number
+    layoutLines?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type RegisterPlacementCreateManyInput = {
+    id?: string
+    assetId: string
+    groupId: string
+    page: number
+    orderInPage?: number
+    layoutLines?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type RegisterPlacementUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    page?: IntFieldUpdateOperationsInput | number
+    orderInPage?: IntFieldUpdateOperationsInput | number
+    layoutLines?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type RegisterPlacementUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    assetId?: StringFieldUpdateOperationsInput | string
+    groupId?: StringFieldUpdateOperationsInput | string
+    page?: IntFieldUpdateOperationsInput | number
+    orderInPage?: IntFieldUpdateOperationsInput | number
+    layoutLines?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -7186,6 +9857,16 @@ export namespace Prisma {
     isNot?: LocationWhereInput
   }
 
+  export type RegisterPlacementListRelationFilter = {
+    every?: RegisterPlacementWhereInput
+    some?: RegisterPlacementWhereInput
+    none?: RegisterPlacementWhereInput
+  }
+
+  export type RegisterPlacementOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
   export type AssetCountOrderByAggregateInput = {
     id?: SortOrder
     assetNumber?: SortOrder
@@ -7288,6 +9969,146 @@ export namespace Prisma {
     _count?: NestedIntNullableFilter<$PrismaModel>
     _min?: NestedDateTimeNullableFilter<$PrismaModel>
     _max?: NestedDateTimeNullableFilter<$PrismaModel>
+  }
+
+  export type IntFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel>
+    in?: number[]
+    notIn?: number[]
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntFilter<$PrismaModel> | number
+  }
+
+  export type RegisterGroupPartLabelCompoundUniqueInput = {
+    part: number
+    label: string
+  }
+
+  export type RegisterGroupCountOrderByAggregateInput = {
+    id?: SortOrder
+    part?: SortOrder
+    label?: SortOrder
+    pageStart?: SortOrder
+    pageEnd?: SortOrder
+    coverTitle?: SortOrder
+    orderIndex?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type RegisterGroupAvgOrderByAggregateInput = {
+    part?: SortOrder
+    pageStart?: SortOrder
+    pageEnd?: SortOrder
+    orderIndex?: SortOrder
+  }
+
+  export type RegisterGroupMaxOrderByAggregateInput = {
+    id?: SortOrder
+    part?: SortOrder
+    label?: SortOrder
+    pageStart?: SortOrder
+    pageEnd?: SortOrder
+    coverTitle?: SortOrder
+    orderIndex?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type RegisterGroupMinOrderByAggregateInput = {
+    id?: SortOrder
+    part?: SortOrder
+    label?: SortOrder
+    pageStart?: SortOrder
+    pageEnd?: SortOrder
+    coverTitle?: SortOrder
+    orderIndex?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type RegisterGroupSumOrderByAggregateInput = {
+    part?: SortOrder
+    pageStart?: SortOrder
+    pageEnd?: SortOrder
+    orderIndex?: SortOrder
+  }
+
+  export type IntWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel>
+    in?: number[]
+    notIn?: number[]
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntWithAggregatesFilter<$PrismaModel> | number
+    _count?: NestedIntFilter<$PrismaModel>
+    _avg?: NestedFloatFilter<$PrismaModel>
+    _sum?: NestedIntFilter<$PrismaModel>
+    _min?: NestedIntFilter<$PrismaModel>
+    _max?: NestedIntFilter<$PrismaModel>
+  }
+
+  export type AssetRelationFilter = {
+    is?: AssetWhereInput
+    isNot?: AssetWhereInput
+  }
+
+  export type RegisterGroupRelationFilter = {
+    is?: RegisterGroupWhereInput
+    isNot?: RegisterGroupWhereInput
+  }
+
+  export type RegisterPlacementAssetIdGroupIdCompoundUniqueInput = {
+    assetId: string
+    groupId: string
+  }
+
+  export type RegisterPlacementCountOrderByAggregateInput = {
+    id?: SortOrder
+    assetId?: SortOrder
+    groupId?: SortOrder
+    page?: SortOrder
+    orderInPage?: SortOrder
+    layoutLines?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type RegisterPlacementAvgOrderByAggregateInput = {
+    page?: SortOrder
+    orderInPage?: SortOrder
+  }
+
+  export type RegisterPlacementMaxOrderByAggregateInput = {
+    id?: SortOrder
+    assetId?: SortOrder
+    groupId?: SortOrder
+    page?: SortOrder
+    orderInPage?: SortOrder
+    layoutLines?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type RegisterPlacementMinOrderByAggregateInput = {
+    id?: SortOrder
+    assetId?: SortOrder
+    groupId?: SortOrder
+    page?: SortOrder
+    orderInPage?: SortOrder
+    layoutLines?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type RegisterPlacementSumOrderByAggregateInput = {
+    page?: SortOrder
+    orderInPage?: SortOrder
   }
 
   export type StringFieldUpdateOperationsInput = {
@@ -7446,6 +10267,20 @@ export namespace Prisma {
     connect?: LocationWhereUniqueInput
   }
 
+  export type RegisterPlacementCreateNestedManyWithoutAssetInput = {
+    create?: XOR<RegisterPlacementCreateWithoutAssetInput, RegisterPlacementUncheckedCreateWithoutAssetInput> | RegisterPlacementCreateWithoutAssetInput[] | RegisterPlacementUncheckedCreateWithoutAssetInput[]
+    connectOrCreate?: RegisterPlacementCreateOrConnectWithoutAssetInput | RegisterPlacementCreateOrConnectWithoutAssetInput[]
+    createMany?: RegisterPlacementCreateManyAssetInputEnvelope
+    connect?: RegisterPlacementWhereUniqueInput | RegisterPlacementWhereUniqueInput[]
+  }
+
+  export type RegisterPlacementUncheckedCreateNestedManyWithoutAssetInput = {
+    create?: XOR<RegisterPlacementCreateWithoutAssetInput, RegisterPlacementUncheckedCreateWithoutAssetInput> | RegisterPlacementCreateWithoutAssetInput[] | RegisterPlacementUncheckedCreateWithoutAssetInput[]
+    connectOrCreate?: RegisterPlacementCreateOrConnectWithoutAssetInput | RegisterPlacementCreateOrConnectWithoutAssetInput[]
+    createMany?: RegisterPlacementCreateManyAssetInputEnvelope
+    connect?: RegisterPlacementWhereUniqueInput | RegisterPlacementWhereUniqueInput[]
+  }
+
   export type NullableDecimalFieldUpdateOperationsInput = {
     set?: Decimal | DecimalJsLike | number | string | null
     increment?: Decimal | DecimalJsLike | number | string
@@ -7480,6 +10315,112 @@ export namespace Prisma {
     upsert?: LocationUpsertWithoutAssetsInput
     connect?: LocationWhereUniqueInput
     update?: XOR<XOR<LocationUpdateToOneWithWhereWithoutAssetsInput, LocationUpdateWithoutAssetsInput>, LocationUncheckedUpdateWithoutAssetsInput>
+  }
+
+  export type RegisterPlacementUpdateManyWithoutAssetNestedInput = {
+    create?: XOR<RegisterPlacementCreateWithoutAssetInput, RegisterPlacementUncheckedCreateWithoutAssetInput> | RegisterPlacementCreateWithoutAssetInput[] | RegisterPlacementUncheckedCreateWithoutAssetInput[]
+    connectOrCreate?: RegisterPlacementCreateOrConnectWithoutAssetInput | RegisterPlacementCreateOrConnectWithoutAssetInput[]
+    upsert?: RegisterPlacementUpsertWithWhereUniqueWithoutAssetInput | RegisterPlacementUpsertWithWhereUniqueWithoutAssetInput[]
+    createMany?: RegisterPlacementCreateManyAssetInputEnvelope
+    set?: RegisterPlacementWhereUniqueInput | RegisterPlacementWhereUniqueInput[]
+    disconnect?: RegisterPlacementWhereUniqueInput | RegisterPlacementWhereUniqueInput[]
+    delete?: RegisterPlacementWhereUniqueInput | RegisterPlacementWhereUniqueInput[]
+    connect?: RegisterPlacementWhereUniqueInput | RegisterPlacementWhereUniqueInput[]
+    update?: RegisterPlacementUpdateWithWhereUniqueWithoutAssetInput | RegisterPlacementUpdateWithWhereUniqueWithoutAssetInput[]
+    updateMany?: RegisterPlacementUpdateManyWithWhereWithoutAssetInput | RegisterPlacementUpdateManyWithWhereWithoutAssetInput[]
+    deleteMany?: RegisterPlacementScalarWhereInput | RegisterPlacementScalarWhereInput[]
+  }
+
+  export type RegisterPlacementUncheckedUpdateManyWithoutAssetNestedInput = {
+    create?: XOR<RegisterPlacementCreateWithoutAssetInput, RegisterPlacementUncheckedCreateWithoutAssetInput> | RegisterPlacementCreateWithoutAssetInput[] | RegisterPlacementUncheckedCreateWithoutAssetInput[]
+    connectOrCreate?: RegisterPlacementCreateOrConnectWithoutAssetInput | RegisterPlacementCreateOrConnectWithoutAssetInput[]
+    upsert?: RegisterPlacementUpsertWithWhereUniqueWithoutAssetInput | RegisterPlacementUpsertWithWhereUniqueWithoutAssetInput[]
+    createMany?: RegisterPlacementCreateManyAssetInputEnvelope
+    set?: RegisterPlacementWhereUniqueInput | RegisterPlacementWhereUniqueInput[]
+    disconnect?: RegisterPlacementWhereUniqueInput | RegisterPlacementWhereUniqueInput[]
+    delete?: RegisterPlacementWhereUniqueInput | RegisterPlacementWhereUniqueInput[]
+    connect?: RegisterPlacementWhereUniqueInput | RegisterPlacementWhereUniqueInput[]
+    update?: RegisterPlacementUpdateWithWhereUniqueWithoutAssetInput | RegisterPlacementUpdateWithWhereUniqueWithoutAssetInput[]
+    updateMany?: RegisterPlacementUpdateManyWithWhereWithoutAssetInput | RegisterPlacementUpdateManyWithWhereWithoutAssetInput[]
+    deleteMany?: RegisterPlacementScalarWhereInput | RegisterPlacementScalarWhereInput[]
+  }
+
+  export type RegisterPlacementCreateNestedManyWithoutGroupInput = {
+    create?: XOR<RegisterPlacementCreateWithoutGroupInput, RegisterPlacementUncheckedCreateWithoutGroupInput> | RegisterPlacementCreateWithoutGroupInput[] | RegisterPlacementUncheckedCreateWithoutGroupInput[]
+    connectOrCreate?: RegisterPlacementCreateOrConnectWithoutGroupInput | RegisterPlacementCreateOrConnectWithoutGroupInput[]
+    createMany?: RegisterPlacementCreateManyGroupInputEnvelope
+    connect?: RegisterPlacementWhereUniqueInput | RegisterPlacementWhereUniqueInput[]
+  }
+
+  export type RegisterPlacementUncheckedCreateNestedManyWithoutGroupInput = {
+    create?: XOR<RegisterPlacementCreateWithoutGroupInput, RegisterPlacementUncheckedCreateWithoutGroupInput> | RegisterPlacementCreateWithoutGroupInput[] | RegisterPlacementUncheckedCreateWithoutGroupInput[]
+    connectOrCreate?: RegisterPlacementCreateOrConnectWithoutGroupInput | RegisterPlacementCreateOrConnectWithoutGroupInput[]
+    createMany?: RegisterPlacementCreateManyGroupInputEnvelope
+    connect?: RegisterPlacementWhereUniqueInput | RegisterPlacementWhereUniqueInput[]
+  }
+
+  export type IntFieldUpdateOperationsInput = {
+    set?: number
+    increment?: number
+    decrement?: number
+    multiply?: number
+    divide?: number
+  }
+
+  export type RegisterPlacementUpdateManyWithoutGroupNestedInput = {
+    create?: XOR<RegisterPlacementCreateWithoutGroupInput, RegisterPlacementUncheckedCreateWithoutGroupInput> | RegisterPlacementCreateWithoutGroupInput[] | RegisterPlacementUncheckedCreateWithoutGroupInput[]
+    connectOrCreate?: RegisterPlacementCreateOrConnectWithoutGroupInput | RegisterPlacementCreateOrConnectWithoutGroupInput[]
+    upsert?: RegisterPlacementUpsertWithWhereUniqueWithoutGroupInput | RegisterPlacementUpsertWithWhereUniqueWithoutGroupInput[]
+    createMany?: RegisterPlacementCreateManyGroupInputEnvelope
+    set?: RegisterPlacementWhereUniqueInput | RegisterPlacementWhereUniqueInput[]
+    disconnect?: RegisterPlacementWhereUniqueInput | RegisterPlacementWhereUniqueInput[]
+    delete?: RegisterPlacementWhereUniqueInput | RegisterPlacementWhereUniqueInput[]
+    connect?: RegisterPlacementWhereUniqueInput | RegisterPlacementWhereUniqueInput[]
+    update?: RegisterPlacementUpdateWithWhereUniqueWithoutGroupInput | RegisterPlacementUpdateWithWhereUniqueWithoutGroupInput[]
+    updateMany?: RegisterPlacementUpdateManyWithWhereWithoutGroupInput | RegisterPlacementUpdateManyWithWhereWithoutGroupInput[]
+    deleteMany?: RegisterPlacementScalarWhereInput | RegisterPlacementScalarWhereInput[]
+  }
+
+  export type RegisterPlacementUncheckedUpdateManyWithoutGroupNestedInput = {
+    create?: XOR<RegisterPlacementCreateWithoutGroupInput, RegisterPlacementUncheckedCreateWithoutGroupInput> | RegisterPlacementCreateWithoutGroupInput[] | RegisterPlacementUncheckedCreateWithoutGroupInput[]
+    connectOrCreate?: RegisterPlacementCreateOrConnectWithoutGroupInput | RegisterPlacementCreateOrConnectWithoutGroupInput[]
+    upsert?: RegisterPlacementUpsertWithWhereUniqueWithoutGroupInput | RegisterPlacementUpsertWithWhereUniqueWithoutGroupInput[]
+    createMany?: RegisterPlacementCreateManyGroupInputEnvelope
+    set?: RegisterPlacementWhereUniqueInput | RegisterPlacementWhereUniqueInput[]
+    disconnect?: RegisterPlacementWhereUniqueInput | RegisterPlacementWhereUniqueInput[]
+    delete?: RegisterPlacementWhereUniqueInput | RegisterPlacementWhereUniqueInput[]
+    connect?: RegisterPlacementWhereUniqueInput | RegisterPlacementWhereUniqueInput[]
+    update?: RegisterPlacementUpdateWithWhereUniqueWithoutGroupInput | RegisterPlacementUpdateWithWhereUniqueWithoutGroupInput[]
+    updateMany?: RegisterPlacementUpdateManyWithWhereWithoutGroupInput | RegisterPlacementUpdateManyWithWhereWithoutGroupInput[]
+    deleteMany?: RegisterPlacementScalarWhereInput | RegisterPlacementScalarWhereInput[]
+  }
+
+  export type AssetCreateNestedOneWithoutPlacementsInput = {
+    create?: XOR<AssetCreateWithoutPlacementsInput, AssetUncheckedCreateWithoutPlacementsInput>
+    connectOrCreate?: AssetCreateOrConnectWithoutPlacementsInput
+    connect?: AssetWhereUniqueInput
+  }
+
+  export type RegisterGroupCreateNestedOneWithoutPlacementsInput = {
+    create?: XOR<RegisterGroupCreateWithoutPlacementsInput, RegisterGroupUncheckedCreateWithoutPlacementsInput>
+    connectOrCreate?: RegisterGroupCreateOrConnectWithoutPlacementsInput
+    connect?: RegisterGroupWhereUniqueInput
+  }
+
+  export type AssetUpdateOneRequiredWithoutPlacementsNestedInput = {
+    create?: XOR<AssetCreateWithoutPlacementsInput, AssetUncheckedCreateWithoutPlacementsInput>
+    connectOrCreate?: AssetCreateOrConnectWithoutPlacementsInput
+    upsert?: AssetUpsertWithoutPlacementsInput
+    connect?: AssetWhereUniqueInput
+    update?: XOR<XOR<AssetUpdateToOneWithWhereWithoutPlacementsInput, AssetUpdateWithoutPlacementsInput>, AssetUncheckedUpdateWithoutPlacementsInput>
+  }
+
+  export type RegisterGroupUpdateOneRequiredWithoutPlacementsNestedInput = {
+    create?: XOR<RegisterGroupCreateWithoutPlacementsInput, RegisterGroupUncheckedCreateWithoutPlacementsInput>
+    connectOrCreate?: RegisterGroupCreateOrConnectWithoutPlacementsInput
+    upsert?: RegisterGroupUpsertWithoutPlacementsInput
+    connect?: RegisterGroupWhereUniqueInput
+    update?: XOR<XOR<RegisterGroupUpdateToOneWithWhereWithoutPlacementsInput, RegisterGroupUpdateWithoutPlacementsInput>, RegisterGroupUncheckedUpdateWithoutPlacementsInput>
   }
 
   export type NestedStringFilter<$PrismaModel = never> = {
@@ -7643,6 +10584,33 @@ export namespace Prisma {
     _max?: NestedDateTimeNullableFilter<$PrismaModel>
   }
 
+  export type NestedIntWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel>
+    in?: number[]
+    notIn?: number[]
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntWithAggregatesFilter<$PrismaModel> | number
+    _count?: NestedIntFilter<$PrismaModel>
+    _avg?: NestedFloatFilter<$PrismaModel>
+    _sum?: NestedIntFilter<$PrismaModel>
+    _min?: NestedIntFilter<$PrismaModel>
+    _max?: NestedIntFilter<$PrismaModel>
+  }
+
+  export type NestedFloatFilter<$PrismaModel = never> = {
+    equals?: number | FloatFieldRefInput<$PrismaModel>
+    in?: number[]
+    notIn?: number[]
+    lt?: number | FloatFieldRefInput<$PrismaModel>
+    lte?: number | FloatFieldRefInput<$PrismaModel>
+    gt?: number | FloatFieldRefInput<$PrismaModel>
+    gte?: number | FloatFieldRefInput<$PrismaModel>
+    not?: NestedFloatFilter<$PrismaModel> | number
+  }
+
   export type AssetCreateWithoutCategoryInput = {
     id?: string
     assetNumber: string
@@ -7662,6 +10630,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     equipmentType: EquipmentTypeCreateNestedOneWithoutAssetsInput
     location: LocationCreateNestedOneWithoutAssetsInput
+    placements?: RegisterPlacementCreateNestedManyWithoutAssetInput
   }
 
   export type AssetUncheckedCreateWithoutCategoryInput = {
@@ -7683,6 +10652,7 @@ export namespace Prisma {
     locationId: string
     createdAt?: Date | string
     updatedAt?: Date | string
+    placements?: RegisterPlacementUncheckedCreateNestedManyWithoutAssetInput
   }
 
   export type AssetCreateOrConnectWithoutCategoryInput = {
@@ -7754,6 +10724,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     category: CategoryCreateNestedOneWithoutAssetsInput
     location: LocationCreateNestedOneWithoutAssetsInput
+    placements?: RegisterPlacementCreateNestedManyWithoutAssetInput
   }
 
   export type AssetUncheckedCreateWithoutEquipmentTypeInput = {
@@ -7775,6 +10746,7 @@ export namespace Prisma {
     locationId: string
     createdAt?: Date | string
     updatedAt?: Date | string
+    placements?: RegisterPlacementUncheckedCreateNestedManyWithoutAssetInput
   }
 
   export type AssetCreateOrConnectWithoutEquipmentTypeInput = {
@@ -7821,6 +10793,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     category: CategoryCreateNestedOneWithoutAssetsInput
     equipmentType: EquipmentTypeCreateNestedOneWithoutAssetsInput
+    placements?: RegisterPlacementCreateNestedManyWithoutAssetInput
   }
 
   export type AssetUncheckedCreateWithoutLocationInput = {
@@ -7842,6 +10815,7 @@ export namespace Prisma {
     equipmentTypeId: string
     createdAt?: Date | string
     updatedAt?: Date | string
+    placements?: RegisterPlacementUncheckedCreateNestedManyWithoutAssetInput
   }
 
   export type AssetCreateOrConnectWithoutLocationInput = {
@@ -7924,6 +10898,35 @@ export namespace Prisma {
     create: XOR<LocationCreateWithoutAssetsInput, LocationUncheckedCreateWithoutAssetsInput>
   }
 
+  export type RegisterPlacementCreateWithoutAssetInput = {
+    id?: string
+    page: number
+    orderInPage?: number
+    layoutLines?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    group: RegisterGroupCreateNestedOneWithoutPlacementsInput
+  }
+
+  export type RegisterPlacementUncheckedCreateWithoutAssetInput = {
+    id?: string
+    groupId: string
+    page: number
+    orderInPage?: number
+    layoutLines?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type RegisterPlacementCreateOrConnectWithoutAssetInput = {
+    where: RegisterPlacementWhereUniqueInput
+    create: XOR<RegisterPlacementCreateWithoutAssetInput, RegisterPlacementUncheckedCreateWithoutAssetInput>
+  }
+
+  export type RegisterPlacementCreateManyAssetInputEnvelope = {
+    data: RegisterPlacementCreateManyAssetInput | RegisterPlacementCreateManyAssetInput[]
+  }
+
   export type CategoryUpsertWithoutAssetsInput = {
     update: XOR<CategoryUpdateWithoutAssetsInput, CategoryUncheckedUpdateWithoutAssetsInput>
     create: XOR<CategoryCreateWithoutAssetsInput, CategoryUncheckedCreateWithoutAssetsInput>
@@ -7997,6 +11000,249 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
+  export type RegisterPlacementUpsertWithWhereUniqueWithoutAssetInput = {
+    where: RegisterPlacementWhereUniqueInput
+    update: XOR<RegisterPlacementUpdateWithoutAssetInput, RegisterPlacementUncheckedUpdateWithoutAssetInput>
+    create: XOR<RegisterPlacementCreateWithoutAssetInput, RegisterPlacementUncheckedCreateWithoutAssetInput>
+  }
+
+  export type RegisterPlacementUpdateWithWhereUniqueWithoutAssetInput = {
+    where: RegisterPlacementWhereUniqueInput
+    data: XOR<RegisterPlacementUpdateWithoutAssetInput, RegisterPlacementUncheckedUpdateWithoutAssetInput>
+  }
+
+  export type RegisterPlacementUpdateManyWithWhereWithoutAssetInput = {
+    where: RegisterPlacementScalarWhereInput
+    data: XOR<RegisterPlacementUpdateManyMutationInput, RegisterPlacementUncheckedUpdateManyWithoutAssetInput>
+  }
+
+  export type RegisterPlacementScalarWhereInput = {
+    AND?: RegisterPlacementScalarWhereInput | RegisterPlacementScalarWhereInput[]
+    OR?: RegisterPlacementScalarWhereInput[]
+    NOT?: RegisterPlacementScalarWhereInput | RegisterPlacementScalarWhereInput[]
+    id?: StringFilter<"RegisterPlacement"> | string
+    assetId?: StringFilter<"RegisterPlacement"> | string
+    groupId?: StringFilter<"RegisterPlacement"> | string
+    page?: IntFilter<"RegisterPlacement"> | number
+    orderInPage?: IntFilter<"RegisterPlacement"> | number
+    layoutLines?: StringNullableFilter<"RegisterPlacement"> | string | null
+    createdAt?: DateTimeFilter<"RegisterPlacement"> | Date | string
+    updatedAt?: DateTimeFilter<"RegisterPlacement"> | Date | string
+  }
+
+  export type RegisterPlacementCreateWithoutGroupInput = {
+    id?: string
+    page: number
+    orderInPage?: number
+    layoutLines?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    asset: AssetCreateNestedOneWithoutPlacementsInput
+  }
+
+  export type RegisterPlacementUncheckedCreateWithoutGroupInput = {
+    id?: string
+    assetId: string
+    page: number
+    orderInPage?: number
+    layoutLines?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type RegisterPlacementCreateOrConnectWithoutGroupInput = {
+    where: RegisterPlacementWhereUniqueInput
+    create: XOR<RegisterPlacementCreateWithoutGroupInput, RegisterPlacementUncheckedCreateWithoutGroupInput>
+  }
+
+  export type RegisterPlacementCreateManyGroupInputEnvelope = {
+    data: RegisterPlacementCreateManyGroupInput | RegisterPlacementCreateManyGroupInput[]
+  }
+
+  export type RegisterPlacementUpsertWithWhereUniqueWithoutGroupInput = {
+    where: RegisterPlacementWhereUniqueInput
+    update: XOR<RegisterPlacementUpdateWithoutGroupInput, RegisterPlacementUncheckedUpdateWithoutGroupInput>
+    create: XOR<RegisterPlacementCreateWithoutGroupInput, RegisterPlacementUncheckedCreateWithoutGroupInput>
+  }
+
+  export type RegisterPlacementUpdateWithWhereUniqueWithoutGroupInput = {
+    where: RegisterPlacementWhereUniqueInput
+    data: XOR<RegisterPlacementUpdateWithoutGroupInput, RegisterPlacementUncheckedUpdateWithoutGroupInput>
+  }
+
+  export type RegisterPlacementUpdateManyWithWhereWithoutGroupInput = {
+    where: RegisterPlacementScalarWhereInput
+    data: XOR<RegisterPlacementUpdateManyMutationInput, RegisterPlacementUncheckedUpdateManyWithoutGroupInput>
+  }
+
+  export type AssetCreateWithoutPlacementsInput = {
+    id?: string
+    assetNumber: string
+    name: string
+    serialNumber?: string | null
+    price?: Decimal | DecimalJsLike | number | string | null
+    acquisitionDate?: Date | string | null
+    acquisitionMethod?: string | null
+    documentRef?: string | null
+    disbursementProof?: string | null
+    changeDetails?: string | null
+    changeDocumentRef?: string | null
+    custodian?: string | null
+    status?: string
+    remarks?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    category: CategoryCreateNestedOneWithoutAssetsInput
+    equipmentType: EquipmentTypeCreateNestedOneWithoutAssetsInput
+    location: LocationCreateNestedOneWithoutAssetsInput
+  }
+
+  export type AssetUncheckedCreateWithoutPlacementsInput = {
+    id?: string
+    assetNumber: string
+    name: string
+    serialNumber?: string | null
+    price?: Decimal | DecimalJsLike | number | string | null
+    acquisitionDate?: Date | string | null
+    acquisitionMethod?: string | null
+    documentRef?: string | null
+    disbursementProof?: string | null
+    changeDetails?: string | null
+    changeDocumentRef?: string | null
+    custodian?: string | null
+    status?: string
+    remarks?: string | null
+    categoryId: string
+    equipmentTypeId: string
+    locationId: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type AssetCreateOrConnectWithoutPlacementsInput = {
+    where: AssetWhereUniqueInput
+    create: XOR<AssetCreateWithoutPlacementsInput, AssetUncheckedCreateWithoutPlacementsInput>
+  }
+
+  export type RegisterGroupCreateWithoutPlacementsInput = {
+    id?: string
+    part: number
+    label: string
+    pageStart: number
+    pageEnd: number
+    coverTitle?: string | null
+    orderIndex?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type RegisterGroupUncheckedCreateWithoutPlacementsInput = {
+    id?: string
+    part: number
+    label: string
+    pageStart: number
+    pageEnd: number
+    coverTitle?: string | null
+    orderIndex?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type RegisterGroupCreateOrConnectWithoutPlacementsInput = {
+    where: RegisterGroupWhereUniqueInput
+    create: XOR<RegisterGroupCreateWithoutPlacementsInput, RegisterGroupUncheckedCreateWithoutPlacementsInput>
+  }
+
+  export type AssetUpsertWithoutPlacementsInput = {
+    update: XOR<AssetUpdateWithoutPlacementsInput, AssetUncheckedUpdateWithoutPlacementsInput>
+    create: XOR<AssetCreateWithoutPlacementsInput, AssetUncheckedCreateWithoutPlacementsInput>
+    where?: AssetWhereInput
+  }
+
+  export type AssetUpdateToOneWithWhereWithoutPlacementsInput = {
+    where?: AssetWhereInput
+    data: XOR<AssetUpdateWithoutPlacementsInput, AssetUncheckedUpdateWithoutPlacementsInput>
+  }
+
+  export type AssetUpdateWithoutPlacementsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    assetNumber?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    serialNumber?: NullableStringFieldUpdateOperationsInput | string | null
+    price?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    acquisitionDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    acquisitionMethod?: NullableStringFieldUpdateOperationsInput | string | null
+    documentRef?: NullableStringFieldUpdateOperationsInput | string | null
+    disbursementProof?: NullableStringFieldUpdateOperationsInput | string | null
+    changeDetails?: NullableStringFieldUpdateOperationsInput | string | null
+    changeDocumentRef?: NullableStringFieldUpdateOperationsInput | string | null
+    custodian?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: StringFieldUpdateOperationsInput | string
+    remarks?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    category?: CategoryUpdateOneRequiredWithoutAssetsNestedInput
+    equipmentType?: EquipmentTypeUpdateOneRequiredWithoutAssetsNestedInput
+    location?: LocationUpdateOneRequiredWithoutAssetsNestedInput
+  }
+
+  export type AssetUncheckedUpdateWithoutPlacementsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    assetNumber?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    serialNumber?: NullableStringFieldUpdateOperationsInput | string | null
+    price?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    acquisitionDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    acquisitionMethod?: NullableStringFieldUpdateOperationsInput | string | null
+    documentRef?: NullableStringFieldUpdateOperationsInput | string | null
+    disbursementProof?: NullableStringFieldUpdateOperationsInput | string | null
+    changeDetails?: NullableStringFieldUpdateOperationsInput | string | null
+    changeDocumentRef?: NullableStringFieldUpdateOperationsInput | string | null
+    custodian?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: StringFieldUpdateOperationsInput | string
+    remarks?: NullableStringFieldUpdateOperationsInput | string | null
+    categoryId?: StringFieldUpdateOperationsInput | string
+    equipmentTypeId?: StringFieldUpdateOperationsInput | string
+    locationId?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type RegisterGroupUpsertWithoutPlacementsInput = {
+    update: XOR<RegisterGroupUpdateWithoutPlacementsInput, RegisterGroupUncheckedUpdateWithoutPlacementsInput>
+    create: XOR<RegisterGroupCreateWithoutPlacementsInput, RegisterGroupUncheckedCreateWithoutPlacementsInput>
+    where?: RegisterGroupWhereInput
+  }
+
+  export type RegisterGroupUpdateToOneWithWhereWithoutPlacementsInput = {
+    where?: RegisterGroupWhereInput
+    data: XOR<RegisterGroupUpdateWithoutPlacementsInput, RegisterGroupUncheckedUpdateWithoutPlacementsInput>
+  }
+
+  export type RegisterGroupUpdateWithoutPlacementsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    part?: IntFieldUpdateOperationsInput | number
+    label?: StringFieldUpdateOperationsInput | string
+    pageStart?: IntFieldUpdateOperationsInput | number
+    pageEnd?: IntFieldUpdateOperationsInput | number
+    coverTitle?: NullableStringFieldUpdateOperationsInput | string | null
+    orderIndex?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type RegisterGroupUncheckedUpdateWithoutPlacementsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    part?: IntFieldUpdateOperationsInput | number
+    label?: StringFieldUpdateOperationsInput | string
+    pageStart?: IntFieldUpdateOperationsInput | number
+    pageEnd?: IntFieldUpdateOperationsInput | number
+    coverTitle?: NullableStringFieldUpdateOperationsInput | string | null
+    orderIndex?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
   export type AssetCreateManyCategoryInput = {
     id?: string
     assetNumber: string
@@ -8037,6 +11283,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     equipmentType?: EquipmentTypeUpdateOneRequiredWithoutAssetsNestedInput
     location?: LocationUpdateOneRequiredWithoutAssetsNestedInput
+    placements?: RegisterPlacementUpdateManyWithoutAssetNestedInput
   }
 
   export type AssetUncheckedUpdateWithoutCategoryInput = {
@@ -8058,6 +11305,7 @@ export namespace Prisma {
     locationId?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    placements?: RegisterPlacementUncheckedUpdateManyWithoutAssetNestedInput
   }
 
   export type AssetUncheckedUpdateManyWithoutCategoryInput = {
@@ -8121,6 +11369,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     category?: CategoryUpdateOneRequiredWithoutAssetsNestedInput
     location?: LocationUpdateOneRequiredWithoutAssetsNestedInput
+    placements?: RegisterPlacementUpdateManyWithoutAssetNestedInput
   }
 
   export type AssetUncheckedUpdateWithoutEquipmentTypeInput = {
@@ -8142,6 +11391,7 @@ export namespace Prisma {
     locationId?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    placements?: RegisterPlacementUncheckedUpdateManyWithoutAssetNestedInput
   }
 
   export type AssetUncheckedUpdateManyWithoutEquipmentTypeInput = {
@@ -8205,6 +11455,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     category?: CategoryUpdateOneRequiredWithoutAssetsNestedInput
     equipmentType?: EquipmentTypeUpdateOneRequiredWithoutAssetsNestedInput
+    placements?: RegisterPlacementUpdateManyWithoutAssetNestedInput
   }
 
   export type AssetUncheckedUpdateWithoutLocationInput = {
@@ -8226,6 +11477,7 @@ export namespace Prisma {
     equipmentTypeId?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    placements?: RegisterPlacementUncheckedUpdateManyWithoutAssetNestedInput
   }
 
   export type AssetUncheckedUpdateManyWithoutLocationInput = {
@@ -8249,6 +11501,86 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
+  export type RegisterPlacementCreateManyAssetInput = {
+    id?: string
+    groupId: string
+    page: number
+    orderInPage?: number
+    layoutLines?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type RegisterPlacementUpdateWithoutAssetInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    page?: IntFieldUpdateOperationsInput | number
+    orderInPage?: IntFieldUpdateOperationsInput | number
+    layoutLines?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    group?: RegisterGroupUpdateOneRequiredWithoutPlacementsNestedInput
+  }
+
+  export type RegisterPlacementUncheckedUpdateWithoutAssetInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    groupId?: StringFieldUpdateOperationsInput | string
+    page?: IntFieldUpdateOperationsInput | number
+    orderInPage?: IntFieldUpdateOperationsInput | number
+    layoutLines?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type RegisterPlacementUncheckedUpdateManyWithoutAssetInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    groupId?: StringFieldUpdateOperationsInput | string
+    page?: IntFieldUpdateOperationsInput | number
+    orderInPage?: IntFieldUpdateOperationsInput | number
+    layoutLines?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type RegisterPlacementCreateManyGroupInput = {
+    id?: string
+    assetId: string
+    page: number
+    orderInPage?: number
+    layoutLines?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type RegisterPlacementUpdateWithoutGroupInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    page?: IntFieldUpdateOperationsInput | number
+    orderInPage?: IntFieldUpdateOperationsInput | number
+    layoutLines?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    asset?: AssetUpdateOneRequiredWithoutPlacementsNestedInput
+  }
+
+  export type RegisterPlacementUncheckedUpdateWithoutGroupInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    assetId?: StringFieldUpdateOperationsInput | string
+    page?: IntFieldUpdateOperationsInput | number
+    orderInPage?: IntFieldUpdateOperationsInput | number
+    layoutLines?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type RegisterPlacementUncheckedUpdateManyWithoutGroupInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    assetId?: StringFieldUpdateOperationsInput | string
+    page?: IntFieldUpdateOperationsInput | number
+    orderInPage?: IntFieldUpdateOperationsInput | number
+    layoutLines?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
 
 
   /**
@@ -8266,6 +11598,14 @@ export namespace Prisma {
      * @deprecated Use LocationCountOutputTypeDefaultArgs instead
      */
     export type LocationCountOutputTypeArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = LocationCountOutputTypeDefaultArgs<ExtArgs>
+    /**
+     * @deprecated Use AssetCountOutputTypeDefaultArgs instead
+     */
+    export type AssetCountOutputTypeArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = AssetCountOutputTypeDefaultArgs<ExtArgs>
+    /**
+     * @deprecated Use RegisterGroupCountOutputTypeDefaultArgs instead
+     */
+    export type RegisterGroupCountOutputTypeArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = RegisterGroupCountOutputTypeDefaultArgs<ExtArgs>
     /**
      * @deprecated Use UserDefaultArgs instead
      */
@@ -8286,6 +11626,14 @@ export namespace Prisma {
      * @deprecated Use AssetDefaultArgs instead
      */
     export type AssetArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = AssetDefaultArgs<ExtArgs>
+    /**
+     * @deprecated Use RegisterGroupDefaultArgs instead
+     */
+    export type RegisterGroupArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = RegisterGroupDefaultArgs<ExtArgs>
+    /**
+     * @deprecated Use RegisterPlacementDefaultArgs instead
+     */
+    export type RegisterPlacementArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = RegisterPlacementDefaultArgs<ExtArgs>
 
   /**
    * Batch Payload for updateMany & deleteMany & createMany

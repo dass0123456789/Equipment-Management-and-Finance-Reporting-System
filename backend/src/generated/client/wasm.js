@@ -171,6 +171,29 @@ exports.Prisma.AssetScalarFieldEnum = {
   updatedAt: 'updatedAt'
 };
 
+exports.Prisma.RegisterGroupScalarFieldEnum = {
+  id: 'id',
+  part: 'part',
+  label: 'label',
+  pageStart: 'pageStart',
+  pageEnd: 'pageEnd',
+  coverTitle: 'coverTitle',
+  orderIndex: 'orderIndex',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.RegisterPlacementScalarFieldEnum = {
+  id: 'id',
+  assetId: 'assetId',
+  groupId: 'groupId',
+  page: 'page',
+  orderInPage: 'orderInPage',
+  layoutLines: 'layoutLines',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
 exports.Prisma.SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -187,7 +210,9 @@ exports.Prisma.ModelName = {
   Category: 'Category',
   EquipmentType: 'EquipmentType',
   Location: 'Location',
-  Asset: 'Asset'
+  Asset: 'Asset',
+  RegisterGroup: 'RegisterGroup',
+  RegisterPlacement: 'RegisterPlacement'
 };
 
 /**

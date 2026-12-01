@@ -4,8 +4,8 @@ import useAuth from '../hooks/useAuth';
 import LoadingSpinner from './LoadingSpinner';
 import toast from 'react-hot-toast';
 
-export const ProtectedRoute = ({ children, adminOnly = false }) => {
-  const { isAuthenticated, isAdmin, isLoading } = useAuth();
+export const ProtectedRoute = ({ children, adminOnly = false, roles = null }) => {
+  const { isAuthenticated, isAdmin, isLoading, user } = useAuth();
   const location = useLocation();
 
   if (isLoading) {
@@ -22,6 +22,11 @@ export const ProtectedRoute = ({ children, adminOnly = false }) => {
 
   if (adminOnly && !isAdmin) {
     toast.error('คุณไม่มีสิทธิ์เข้าถึงหน้านี้ (สำหรับผู้ดูแลระบบเท่านั้น)');
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  if (roles && !roles.includes(user?.role)) {
+    toast.error('คุณไม่มีสิทธิ์เข้าถึงหน้านี้');
     return <Navigate to="/dashboard" replace />;
   }
 

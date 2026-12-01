@@ -112,6 +112,7 @@ export const AssetListPage = () => {
       const res = await assetApi.getAssets(params);
 
       // Handle diverse response formats (array, { data, total }, { items, totalPages })
+      // backend ส่ง { data: [...], pagination: { total, page, limit, totalPages } }
       if (Array.isArray(res)) {
         setAssets(res);
         setTotalItems(res.length);
@@ -119,9 +120,11 @@ export const AssetListPage = () => {
       } else if (res && typeof res === 'object') {
         const items = res.data || res.items || res.assets || [];
         setAssets(items);
-        const total = res.total !== undefined ? res.total : (res.count || items.length);
+        const pagination = res.pagination || {};
+        const total = pagination.total ?? res.total ?? res.count ?? items.length;
         setTotalItems(total);
-        setTotalPages(res.totalPages || Math.ceil(total / limit) || 1);
+        const pages = pagination.totalPages ?? res.totalPages ?? Math.ceil(total / limit);
+        setTotalPages(pages || 1);
       }
     } catch (error) {
       console.error('Failed to fetch assets:', error);
