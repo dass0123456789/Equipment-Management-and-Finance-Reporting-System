@@ -24,17 +24,36 @@ const {
 } = require('./register-asset.service');
 
 const DATA_ROWS_PER_PAGE = 22; // ต้องตรงกับ register-report.service.js (PAGE_BODY_PT = 412.5pt)
-const VALID_PARTS = [1, 2];
+const TRANSFER_PART = 3; // เล่มตัดโอน (ไฟล์ 05)
+const VALID_PARTS = [1, 2, TRANSFER_PART];
 
 function normalizePart(part) {
   const value = Number(part);
   if (part === undefined || part === null || part === '') return 1;
   if (!VALID_PARTS.includes(value)) {
-    const error = new Error('ส่วนของเล่มต้องเป็น 1 หรือ 2 เท่านั้น');
+    const error = new Error('ส่วนของเล่มต้องเป็น 1, 2 หรือ 3 (ตัดโอน) เท่านั้น');
     error.statusCode = 400;
     throw error;
   }
   return value;
+}
+
+/**
+ * เล่มตัดโอน: บีบเลขแผ่นให้ต่อเนื่อง 1..N ตามลำดับที่ปรากฏในชีต (ทำครั้งเดียวตอน import)
+ * หลังจากนี้เลขแผ่นเป็นข้อมูลถาวร ห้าม renumber อีก
+ */
+function renumberTransferPages(groups) {
+  for (const group of groups) {
+    const pages = [...group.pages].sort((a, b) => a.page - b.page);
+    pages.forEach((page, index) => {
+      page.page = index + 1;
+    });
+    group.pages = pages;
+    if (pages.length) {
+      group.pageStart = 1;
+      group.pageEnd = pages.length;
+    }
+  }
 }
 
 function normalizeReplaceGroups(value) {
@@ -43,9 +62,10 @@ function normalizeReplaceGroups(value) {
 
 /** วิเคราะห์ไฟล์: แกะ + ตรวจพื้นที่พิมพ์ + เติมเลขครุภัณฑ์ที่มี suffix ให้แต่ละ item */
 async function analyzeWorkbook(buffer, { part }) {
+  const isTransfer = part === TRANSFER_PART;
   let parsed;
   try {
-    parsed = await parseRegisterWorkbook(buffer);
+    parsed = await parseRegisterWorkbook(buffer, { mode: isTransfer ? 'transfer' : 'register' });
   } catch (error) {
     const parseError = new Error('ไม่สามารถอ่านไฟล์ Excel ได้ กรุณาตรวจสอบว่าเป็นไฟล์ .xlsx ที่ไม่เสียหาย');
     parseError.statusCode = 400;
@@ -55,11 +75,16 @@ async function analyzeWorkbook(buffer, { part }) {
   const groups = parsed.groups || [];
   if (groups.length === 0) {
     const error = new Error(
-      'ไม่พบข้อมูลแบบทะเบียนครุภัณฑ์ในไฟล์ — กรุณาตรวจสอบว่าเป็นไฟล์แบบทะเบียนครุภัณฑ์ (.xlsx) ตามฟอร์มกรมประชาสัมพันธ์'
+      isTransfer
+        ? 'ไม่พบชีต "ตัดโอน" ที่มีข้อมูลในไฟล์ — กรุณาตรวจสอบว่าเป็นไฟล์ 03 ที่มีชีตตัดโอน'
+        : 'ไม่พบข้อมูลแบบทะเบียนครุภัณฑ์ในไฟล์ — กรุณาตรวจสอบว่าเป็นไฟล์แบบทะเบียนครุภัณฑ์ (.xlsx) ตามฟอร์มกรมประชาสัมพันธ์'
     );
     error.statusCode = 400;
     throw error;
   }
+
+  // เล่มตัดโอน import แล้วบีบเลขแผ่นเป็น 1..N ครั้งเดียว
+  if (isTransfer) renumberTransferPages(groups);
 
   const overflow = [];
   for (const group of groups) {
@@ -125,7 +150,15 @@ async function analyzeWorkbook(buffer, { part }) {
 async function planGroups(groups, { part, replaceGroups }, client = prisma) {
   const existing = await client.registerGroup.findMany({
     where: { part },
-    select: { id: true, label: true, pageStart: true, pageEnd: true, orderIndex: true, coverTitle: true },
+    select: {
+      id: true,
+      label: true,
+      pageStart: true,
+      pageEnd: true,
+      orderIndex: true,
+      coverTitle: true,
+      transferTo: true,
+    },
   });
   const existingByLabel = new Map(existing.map((group) => [group.label, group]));
 
@@ -149,6 +182,7 @@ async function planGroups(groups, { part, replaceGroups }, client = prisma) {
       pageStart: group.pageStart,
       pageEnd: group.pageEnd,
       orderIndex: group.orderIndex,
+      transferTo: group.transferTo || null,
       current,
       action,
       pages,
@@ -177,6 +211,8 @@ async function previewImport(buffer, options = {}) {
   const placeholders = [];
   let willCreateAssets = 0;
   let willUpdateAssets = 0;
+  let willKeepAssets = 0;
+  const preserveExisting = part === TRANSFER_PART;
 
   const plannedByLabel = new Map(planned.map((group) => [group.label, group]));
 
@@ -189,13 +225,15 @@ async function previewImport(buffer, options = {}) {
         const fields = buildAssetFieldsFromItem(item);
         let willCreate = plan.placeholder;
         let willUpdate = false;
+        let willKeep = false;
 
         if (!plan.placeholder) {
           const matchItem = { ...item, digitsKey: digitsOf(plan.assetNumber) };
           const candidate = pickCandidate(index, matchItem, usedAssetIds);
           if (candidate) {
             usedAssetIds.add(candidate.asset.id);
-            willUpdate = true;
+            if (preserveExisting) willKeep = true;
+            else willUpdate = true;
           } else {
             willCreate = true;
           }
@@ -203,6 +241,7 @@ async function previewImport(buffer, options = {}) {
 
         if (willCreate) willCreateAssets += 1;
         if (willUpdate) willUpdateAssets += 1;
+        if (willKeep) willKeepAssets += 1;
 
         if (plan.placeholder) {
           placeholders.push({
@@ -225,6 +264,7 @@ async function previewImport(buffer, options = {}) {
           action: groupPlan.action,
           willCreate,
           willUpdate,
+          willKeep,
         });
       }
     }
@@ -237,6 +277,7 @@ async function previewImport(buffer, options = {}) {
       label: group.label,
       pageStart: group.pageStart,
       pageEnd: group.pageEnd,
+      transferTo: group.transferTo || null,
       action: group.action,
       pages: group.pages,
       placements: group.placementCount,
@@ -252,6 +293,7 @@ async function previewImport(buffer, options = {}) {
       groupsKept: planned.filter((group) => group.action === 'keep').length,
       assetsToCreate: willCreateAssets,
       assetsToUpdate: willUpdateAssets,
+      assetsToKeep: willKeepAssets,
     },
   };
 
@@ -259,7 +301,8 @@ async function previewImport(buffer, options = {}) {
 }
 
 /** เขียน Asset (สร้างใหม่/อัปเดต) พร้อมข้อมูลอ้างอิงของแผ่นนั้น */
-async function writeAssetForItem(tx, item, meta, plan, resolver, index, usedAssetIds) {
+async function writeAssetForItem(tx, item, meta, plan, resolver, index, usedAssetIds, options = {}) {
+  const { preserveExisting = false } = options;
   const fields = buildAssetFieldsFromItem(item);
   const categoryName = (meta.categories && meta.categories[0]) || 'ไม่ระบุประเภท';
   const typeCandidates = meta.types || [];
@@ -308,6 +351,11 @@ async function writeAssetForItem(tx, item, meta, plan, resolver, index, usedAsse
   const candidate = pickCandidate(index, matchItem, usedAssetIds);
   if (candidate) {
     usedAssetIds.add(candidate.asset.id);
+    // เล่มตัดโอน: ใช้ Asset เดิม "ตามสภาพ" — ห้ามเขียนทับข้อมูลหลัก
+    // (ชีตตัดโอนใช้คอลัมน์ 8 เป็นหน่วยงานผู้รับโอน ไม่ใช่สถานที่ใช้งานจริง)
+    if (preserveExisting) {
+      return { asset: candidate.asset, created: false, method: candidate.method, kept: true };
+    }
     const asset = await tx.asset.update({ where: { id: candidate.asset.id }, data });
     return { asset, created: false, method: candidate.method };
   }
@@ -361,6 +409,7 @@ async function commitImport(buffer, options = {}) {
         groupsKept: 0,
         placementsCreated: 0,
         placeholders: 0,
+        assetsKept: 0,
       };
       let created = 0;
       let updated = 0;
@@ -379,6 +428,7 @@ async function commitImport(buffer, options = {}) {
             pageStart: parsedGroup.pageStart,
             pageEnd: parsedGroup.pageEnd,
             orderIndex: parsedGroup.orderIndex,
+            transferTo: parsedGroup.transferTo || null,
           };
 
           if (plan.action === 'create') {
@@ -395,6 +445,7 @@ async function commitImport(buffer, options = {}) {
                 pageStart: groupData.pageStart,
                 pageEnd: groupData.pageEnd,
                 orderIndex: groupData.orderIndex,
+                transferTo: groupData.transferTo,
               },
             });
             groupId = updatedGroup.id;
@@ -412,9 +463,11 @@ async function commitImport(buffer, options = {}) {
               itemPlan,
               resolver,
               index,
-              usedAssetIds
+              usedAssetIds,
+              { preserveExisting: part === TRANSFER_PART }
             );
             if (result.created) created += 1;
+            else if (result.kept) book.assetsKept += 1;
             else updated += 1;
 
             // กลุ่มที่มีอยู่เดิม + ไม่ได้เลือกแทนที่ → อัปเดตเฉพาะ Asset ไม่แตะโครงเล่ม

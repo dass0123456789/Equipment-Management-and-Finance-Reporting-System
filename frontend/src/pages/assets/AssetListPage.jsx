@@ -46,6 +46,7 @@ export const AssetListPage = () => {
   const [selectedCategory, setSelectedCategory] = useState('');
   const [selectedLocation, setSelectedLocation] = useState('');
   const [selectedStatus, setSelectedStatus] = useState('');
+  const [onlyUnplaced, setOnlyUnplaced] = useState(false);
 
   // Modals state
   const [formModalOpen, setFormModalOpen] = useState(false);
@@ -107,6 +108,7 @@ export const AssetListPage = () => {
         categoryId: selectedCategory || undefined,
         locationId: selectedLocation || undefined,
         status: selectedStatus || undefined,
+        unplaced: onlyUnplaced ? 'true' : undefined,
       };
 
       const res = await assetApi.getAssets(params);
@@ -132,7 +134,7 @@ export const AssetListPage = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [page, limit, search, selectedCategory, selectedLocation, selectedStatus]);
+  }, [page, limit, search, selectedCategory, selectedLocation, selectedStatus, onlyUnplaced]);
 
   useEffect(() => {
     fetchAssets();
@@ -183,6 +185,7 @@ export const AssetListPage = () => {
     setSelectedCategory('');
     setSelectedLocation('');
     setSelectedStatus('');
+    setOnlyUnplaced(false);
     setPage(1);
   };
 
@@ -286,7 +289,7 @@ export const AssetListPage = () => {
               <option value="DISPOSED">จำหน่าย/ชำรุด</option>
             </select>
 
-            {(search || selectedCategory || selectedLocation || selectedStatus) && (
+            {(search || selectedCategory || selectedLocation || selectedStatus || onlyUnplaced) && (
               <button
                 type="button"
                 onClick={handleResetFilters}
@@ -298,6 +301,19 @@ export const AssetListPage = () => {
             )}
           </div>
         </div>
+
+        <label className="inline-flex items-center gap-2 pt-1 text-xs font-medium text-slate-600 cursor-pointer select-none">
+          <input
+            type="checkbox"
+            checked={onlyUnplaced}
+            onChange={(e) => {
+              setOnlyUnplaced(e.target.checked);
+              setPage(1);
+            }}
+            className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+          />
+          <span>เฉพาะที่ยังไม่ถูกจัดเข้าเล่ม</span>
+        </label>
       </div>
 
       {/* Assets Table */}
@@ -313,11 +329,11 @@ export const AssetListPage = () => {
             </div>
             <p className="text-base font-semibold text-slate-700">ไม่พบข้อมูลครุภัณฑ์</p>
             <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
-              {search || selectedCategory || selectedLocation || selectedStatus
+              {search || selectedCategory || selectedLocation || selectedStatus || onlyUnplaced
                 ? 'ลองปรับเปลี่ยนคำค้นหาหรือตัวกรองเพื่อค้นหาข้อมูลอีกครั้ง'
                 : 'เริ่มต้นสร้างรายการครุภัณฑ์แรกของระบบโดยคลิกปุ่มด้านล่าง'}
             </p>
-            {search || selectedCategory || selectedLocation || selectedStatus ? (
+            {search || selectedCategory || selectedLocation || selectedStatus || onlyUnplaced ? (
               <button
                 type="button"
                 onClick={handleResetFilters}
@@ -368,7 +384,12 @@ export const AssetListPage = () => {
                           {rowNumber}
                         </td>
                         <td className="px-5 py-3.5 font-mono text-xs font-medium text-blue-600 whitespace-nowrap">
-                          {asset.assetNumber}
+                          <div>{asset.assetNumber}</div>
+                          {Array.isArray(asset.placements) && asset.placements.length === 0 && (
+                            <span className="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-[10px] font-semibold font-sans text-amber-700">
+                              ยังไม่ถูกจัดเข้าเล่ม
+                            </span>
+                          )}
                         </td>
                         <td className="px-5 py-3.5">
                           <div className="font-medium text-slate-800 line-clamp-1">

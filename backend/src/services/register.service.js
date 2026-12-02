@@ -7,13 +7,14 @@
  * - แผ่นที่ที่ไม่มีรายการเหลือจะไม่ถูก render (ข้าม) แต่ไม่ renumber
  */
 const prisma = require('../utils/prisma');
+const placementService = require('./placement.service');
 
-const VALID_PARTS = [1, 2];
+const VALID_PARTS = [1, 2, 3];
 
 function assertPart(part) {
   const value = Number(part);
   if (!VALID_PARTS.includes(value)) {
-    const error = new Error('ส่วนของเล่มต้องเป็น 1 หรือ 2 เท่านั้น');
+    const error = new Error('ส่วนของเล่มต้องเป็น 1, 2 หรือ 3 (ตัดโอน) เท่านั้น');
     error.statusCode = 400;
     throw error;
   }
@@ -52,6 +53,7 @@ class RegisterLayoutService {
         pageStart: group.pageStart,
         pageEnd: group.pageEnd,
         coverTitle: group.coverTitle,
+        transferTo: group.transferTo || null,
         orderIndex: group.orderIndex,
         itemCount: group.placements.length,
         usedPages,
@@ -102,23 +104,40 @@ class RegisterLayoutService {
       pageStart: group.pageStart,
       pageEnd: group.pageEnd,
       coverTitle: group.coverTitle,
+      transferTo: group.transferTo || null,
       pages: [...pages.values()].sort((a, b) => a.page - b.page),
     };
   }
 
-  async createGroup({ part, label, pageStart, pageEnd, coverTitle, orderIndex }) {
+  async createGroup({ part, label, pageStart, pageEnd, coverTitle, transferTo, orderIndex }) {
     const partNumber = assertPart(part);
     if (!label || String(label).trim() === '') {
       const error = new Error('กรุณาระบุชื่อกลุ่มหน้า');
       error.statusCode = 400;
       throw error;
     }
-    const start = Number(pageStart);
-    const end = Number(pageEnd);
-    if (!Number.isInteger(start) || !Number.isInteger(end) || start < 1 || end < start) {
-      const error = new Error('ช่วงแผ่นที่ต้องถูกต้อง (เริ่มต้น ≥ 1 และสิ้นสุด ≥ เริ่มต้น)');
-      error.statusCode = 400;
-      throw error;
+
+    const hasRange =
+      pageStart !== undefined && pageStart !== null && pageStart !== '' &&
+      pageEnd !== undefined && pageEnd !== null && pageEnd !== '';
+
+    let start;
+    let end;
+    if (hasRange) {
+      start = Number(pageStart);
+      end = Number(pageEnd);
+      if (!Number.isInteger(start) || !Number.isInteger(end) || start < 1 || end < start) {
+        const error = new Error('ช่วงแผ่นที่ต้องถูกต้อง (เริ่มต้น ≥ 1 และสิ้นสุด ≥ เริ่มต้น)');
+        error.statusCode = 400;
+        throw error;
+      }
+    } else {
+      // สร้างกลุ่มใหม่ต่อท้ายส่วนนั้น: pageStart = pageEnd = เลขแผ่นสูงสุด + 1 (ยังไม่มีกลุ่ม → 1)
+      const maxPage = await prisma.registerGroup.aggregate({
+        where: { part: partNumber },
+        _max: { pageEnd: true },
+      });
+      start = end = (maxPage._max.pageEnd ?? 0) + 1;
     }
 
     const maxOrder = await prisma.registerGroup.aggregate({
@@ -133,6 +152,7 @@ class RegisterLayoutService {
         pageStart: start,
         pageEnd: end,
         coverTitle: coverTitle || null,
+        transferTo: partNumber === 3 ? transferTo || null : null,
         orderIndex: Number.isInteger(Number(orderIndex))
           ? Number(orderIndex)
           : (maxOrder._max.orderIndex ?? -1) + 1,
@@ -156,6 +176,7 @@ class RegisterLayoutService {
     if (data.pageStart !== undefined) patch.pageStart = Number(data.pageStart);
     if (data.pageEnd !== undefined) patch.pageEnd = Number(data.pageEnd);
     if (data.coverTitle !== undefined) patch.coverTitle = data.coverTitle || null;
+    if (data.transferTo !== undefined) patch.transferTo = data.transferTo || null;
     if (data.orderIndex !== undefined) patch.orderIndex = Number(data.orderIndex);
 
     if (
@@ -291,56 +312,165 @@ class RegisterLayoutService {
   }
 
   /**
-   * นำรายการที่ยังไม่มี placement ในเล่มนี้ ต่อท้ายกลุ่มสุดท้ายของเล่ม
-   * (ใช้ Asset ที่ยังไม่ถูกจัดเข้าเล่มของ part นี้)
+   * รายการที่ยังไม่ถูกจัดเข้าเล่มเลย (ไม่มี placement ในทุกส่วน)
+   * เรียงตาม createdAt เพื่อให้การต่อท้ายคงลำดับการเพิ่มข้อมูล
    */
-  async assignUnplaced({ part }) {
-    const partNumber = assertPart(part);
-    const lastGroup = await prisma.registerGroup.findFirst({
-      where: { part: partNumber },
-      orderBy: [{ orderIndex: 'desc' }, { pageEnd: 'desc' }],
+  async getUnplacedAssets() {
+    return prisma.asset.findMany({
+      where: { placements: { none: {} } },
+      orderBy: { createdAt: 'asc' },
+      include: { category: true, equipmentType: true, location: true },
     });
-    if (!lastGroup) {
-      const error = new Error('ยังไม่มีกลุ่มหน้าในเล่มนี้ กรุณาสร้างกลุ่มก่อน');
+  }
+
+  /** ข้อมูลแผ่นของกลุ่ม: ทุกแผ่นในช่วง + พื้นที่ใช้ไป/เหลือ + ตัวเลือกสร้างแผ่นใหม่ */
+  async getGroupPageSlots(groupId) {
+    const group = await prisma.registerGroup.findUnique({ where: { id: groupId } });
+    assertGroup(group);
+    const info = await placementService.getGroupPageInfo(prisma, group);
+    return {
+      id: group.id,
+      part: group.part,
+      label: group.label,
+      pageStart: group.pageStart,
+      pageEnd: group.pageEnd,
+      slots: info.slots,
+      lastPageWithItems: info.lastPageWithItems,
+      newPage: info.newPage,
+      capacity: placementService.DATA_ROWS_PER_PAGE,
+    };
+  }
+
+  /**
+   * นำรายการที่ยังไม่ถูกจัดเข้าเล่มไปต่อท้าย "กลุ่มปลายทาง" ที่เลือก
+   * - รับเฉพาะ Asset ที่ยังไม่มี placement ในทุกส่วน (กันการดูดข้ามส่วน)
+   * - ต่อท้ายตามลำดับ createdAt; เริ่มที่แผ่นที่เลือก (หรือสร้างแผ่นใหม่) และไล่ต่อเมื่อเต็ม
+   */
+  async assignUnplaced({ part, groupId, assetIds, page, newPage }) {
+    if (!groupId) {
+      const error = new Error('กรุณาเลือกกลุ่มหน้าในเล่มที่ต้องการจัดรายการเข้าเล่ม');
       error.statusCode = 400;
       throw error;
     }
 
-    // Asset ที่ยังไม่ถูกจัดเข้าเล่มของ part นี้เลย
-    const placed = await prisma.registerPlacement.findMany({
-      where: { group: { part: partNumber } },
-      select: { assetId: true },
-    });
-    const placedIds = new Set(placed.map((item) => item.assetId));
-    const candidates = await prisma.asset.findMany({
-      where: placedIds.size ? { id: { notIn: [...placedIds] } } : {},
-      select: { id: true },
+    const group = await prisma.registerGroup.findUnique({ where: { id: groupId } });
+    assertGroup(group);
+    if (part !== undefined && Number(part) !== group.part) {
+      const error = new Error('กลุ่มปลายทางไม่ได้อยู่ในส่วนของเล่มที่เลือก');
+      error.statusCode = 400;
+      throw error;
+    }
+
+    const where = { placements: { none: {} } };
+    if (Array.isArray(assetIds) && assetIds.length > 0) {
+      where.id = { in: assetIds };
+    }
+    const assets = await prisma.asset.findMany({
+      where,
       orderBy: { createdAt: 'asc' },
+      include: { category: true, equipmentType: true, location: true },
     });
 
-    if (candidates.length === 0) {
-      return { part: partNumber, assigned: 0, page: lastGroup.pageEnd };
+    if (assets.length === 0) {
+      return { part: group.part, groupId: group.id, assigned: 0, pages: [], page: group.pageEnd };
     }
 
-    const maxOrder = await prisma.registerPlacement.aggregate({
-      where: { groupId: lastGroup.id, page: lastGroup.pageEnd },
-      _max: { orderInPage: true },
+    const result = await prisma.$transaction((tx) =>
+      placementService.appendToGroup(
+        tx,
+        group,
+        assets.map((asset) => ({ asset, layoutLines: null })),
+        { page, newPage: newPage === true, mode: 'auto' }
+      )
+    );
+
+    return {
+      part: group.part,
+      groupId: group.id,
+      assigned: result.created.length,
+      pages: result.pages,
+      page: result.startPage,
+      pageEnd: result.group.pageEnd,
+    };
+  }
+
+  /**
+   * เพิ่มครุภัณฑ์ "ที่มีอยู่แล้ว" เข้าเล่ม (ใช้ได้ทุกส่วน รวมเล่มตัดโอน)
+   * - รายการเดียว (strict): แผ่นที่เลือกไม่พอ → 422
+   * - ครุภัณฑ์อยู่ในกลุ่มนี้แล้ว → 409 (unique assetId+groupId)
+   */
+  async addAssetToGroup({ part, groupId, assetId, page, newPage }) {
+    if (!groupId) {
+      const error = new Error('กรุณาเลือกกลุ่มหน้าในเล่มที่ต้องการเพิ่มรายการ');
+      error.statusCode = 400;
+      throw error;
+    }
+    if (!assetId) {
+      const error = new Error('กรุณาเลือกครุภัณฑ์ที่ต้องการเพิ่มเข้าเล่ม');
+      error.statusCode = 400;
+      throw error;
+    }
+
+    const group = await prisma.registerGroup.findUnique({ where: { id: groupId } });
+    assertGroup(group);
+    if (part !== undefined && part !== null && part !== '' && Number(part) !== group.part) {
+      const error = new Error('กลุ่มปลายทางไม่ได้อยู่ในส่วนของเล่มที่เลือก');
+      error.statusCode = 400;
+      throw error;
+    }
+
+    const asset = await prisma.asset.findUnique({
+      where: { id: assetId },
+      include: { category: true, equipmentType: true, location: true },
     });
-    let order = (maxOrder._max.orderInPage ?? -1) + 1;
-
-    for (const asset of candidates) {
-      await prisma.registerPlacement.create({
-        data: {
-          assetId: asset.id,
-          groupId: lastGroup.id,
-          page: lastGroup.pageEnd,
-          orderInPage: order,
-        },
-      });
-      order += 1;
+    if (!asset) {
+      const error = new Error('ไม่พบครุภัณฑ์ที่ระบุ');
+      error.statusCode = 404;
+      throw error;
     }
 
-    return { part: partNumber, assigned: candidates.length, page: lastGroup.pageEnd, groupId: lastGroup.id };
+    const existing = await prisma.registerPlacement.findUnique({
+      where: { assetId_groupId: { assetId, groupId } },
+    });
+    if (existing) {
+      const error = new Error(
+        `ครุภัณฑ์ "${asset.assetNumber}" อยู่ในกลุ่ม “${group.label}” แล้ว (แผ่นที่ ${existing.page})`
+      );
+      error.statusCode = 409;
+      throw error;
+    }
+
+    const result = await prisma.$transaction((tx) =>
+      placementService.appendToGroup(tx, group, [{ asset, layoutLines: null }], {
+        page,
+        newPage: newPage === true,
+        mode: 'strict',
+      })
+    );
+
+    return {
+      part: group.part,
+      groupId: group.id,
+      placementId: result.created[0]?.id || null,
+      page: result.startPage,
+      pageEnd: result.group.pageEnd,
+      assetNumber: asset.assetNumber,
+      name: asset.name,
+    };
+  }
+
+  /** นำรายการออกจากเล่ม (ลบเฉพาะ placement ไม่ลบ Asset) */
+  async deletePlacement(placementId) {
+    const placement = await prisma.registerPlacement.findUnique({
+      where: { id: placementId },
+    });
+    if (!placement) {
+      const error = new Error('ไม่พบรายการในเล่มที่ระบุ');
+      error.statusCode = 404;
+      throw error;
+    }
+    await prisma.registerPlacement.delete({ where: { id: placementId } });
+    return { id: placementId };
   }
 }
 

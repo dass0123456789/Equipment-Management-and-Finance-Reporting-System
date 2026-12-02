@@ -59,15 +59,15 @@ class ReportController {
   }
 
   /**
-   * GET /api/reports/export-book?part=1|2&fiscalYear=2568
-   * ส่งออก "เล่มทะเบียน" ตามโครงใน DB (ส่วนที่ 1 → ไฟล์ 03, ส่วนที่ 2 → ไฟล์ 04)
+   * GET /api/reports/export-book?part=1|2|3&fiscalYear=2568
+   * ส่งออก "เล่มทะเบียน" ตามโครงใน DB (1 → ไฟล์ 03, 2 → ไฟล์ 04, 3 (ตัดโอน) → ไฟล์ 05)
    */
   async exportBook(req, res, next) {
     try {
       const { part, fiscalYear, year } = req.query;
       const partNumber = Number(part);
-      if (![1, 2].includes(partNumber)) {
-        return errorResponse(res, 'กรุณาระบุส่วนของเล่มเป็น 1 หรือ 2', 400);
+      if (![1, 2, 3].includes(partNumber)) {
+        return errorResponse(res, 'กรุณาระบุส่วนของเล่มเป็น 1, 2 หรือ 3 (ตัดโอน)', 400);
       }
 
       const resolvedFiscalYear = fiscalYear || year;

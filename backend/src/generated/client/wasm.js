@@ -178,6 +178,7 @@ exports.Prisma.RegisterGroupScalarFieldEnum = {
   pageStart: 'pageStart',
   pageEnd: 'pageEnd',
   coverTitle: 'coverTitle',
+  transferTo: 'transferTo',
   orderIndex: 'orderIndex',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'

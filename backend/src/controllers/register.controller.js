@@ -25,6 +25,16 @@ class RegisterController {
     }
   }
 
+  async getGroupSlots(req, res, next) {
+    try {
+      const data = await registerService.getGroupPageSlots(req.params.id);
+      return successResponse(res, data, 'Register group page slots retrieved successfully');
+    } catch (error) {
+      if (!error.statusCode) error.statusCode = 500;
+      next(error);
+    }
+  }
+
   async createGroup(req, res, next) {
     try {
       const group = await registerService.createGroup(req.body || {});
@@ -69,6 +79,36 @@ class RegisterController {
     try {
       const result = await registerService.insertPage(req.params.id, req.body || {});
       return successResponse(res, result, 'Page inserted successfully');
+    } catch (error) {
+      if (!error.statusCode) error.statusCode = 500;
+      next(error);
+    }
+  }
+
+  async getUnplaced(req, res, next) {
+    try {
+      const assets = await registerService.getUnplacedAssets();
+      return successResponse(res, assets, 'Unplaced assets retrieved successfully');
+    } catch (error) {
+      if (!error.statusCode) error.statusCode = 500;
+      next(error);
+    }
+  }
+
+  async deletePlacement(req, res, next) {
+    try {
+      const data = await registerService.deletePlacement(req.params.id);
+      return successResponse(res, data, 'Register placement deleted successfully');
+    } catch (error) {
+      if (!error.statusCode) error.statusCode = 500;
+      next(error);
+    }
+  }
+
+  async addAssetToGroup(req, res, next) {
+    try {
+      const result = await registerService.addAssetToGroup(req.body || {});
+      return successResponse(res, result, 'Asset added to register group successfully', 201);
     } catch (error) {
       if (!error.statusCode) error.statusCode = 500;
       next(error);

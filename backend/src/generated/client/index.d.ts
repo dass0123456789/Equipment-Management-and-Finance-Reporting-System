@@ -6407,6 +6407,7 @@ export namespace Prisma {
     pageStart: number | null
     pageEnd: number | null
     coverTitle: string | null
+    transferTo: string | null
     orderIndex: number | null
     createdAt: Date | null
     updatedAt: Date | null
@@ -6419,6 +6420,7 @@ export namespace Prisma {
     pageStart: number | null
     pageEnd: number | null
     coverTitle: string | null
+    transferTo: string | null
     orderIndex: number | null
     createdAt: Date | null
     updatedAt: Date | null
@@ -6431,6 +6433,7 @@ export namespace Prisma {
     pageStart: number
     pageEnd: number
     coverTitle: number
+    transferTo: number
     orderIndex: number
     createdAt: number
     updatedAt: number
@@ -6459,6 +6462,7 @@ export namespace Prisma {
     pageStart?: true
     pageEnd?: true
     coverTitle?: true
+    transferTo?: true
     orderIndex?: true
     createdAt?: true
     updatedAt?: true
@@ -6471,6 +6475,7 @@ export namespace Prisma {
     pageStart?: true
     pageEnd?: true
     coverTitle?: true
+    transferTo?: true
     orderIndex?: true
     createdAt?: true
     updatedAt?: true
@@ -6483,6 +6488,7 @@ export namespace Prisma {
     pageStart?: true
     pageEnd?: true
     coverTitle?: true
+    transferTo?: true
     orderIndex?: true
     createdAt?: true
     updatedAt?: true
@@ -6582,6 +6588,7 @@ export namespace Prisma {
     pageStart: number
     pageEnd: number
     coverTitle: string | null
+    transferTo: string | null
     orderIndex: number
     createdAt: Date
     updatedAt: Date
@@ -6613,6 +6620,7 @@ export namespace Prisma {
     pageStart?: boolean
     pageEnd?: boolean
     coverTitle?: boolean
+    transferTo?: boolean
     orderIndex?: boolean
     createdAt?: boolean
     updatedAt?: boolean
@@ -6627,6 +6635,7 @@ export namespace Prisma {
     pageStart?: boolean
     pageEnd?: boolean
     coverTitle?: boolean
+    transferTo?: boolean
     orderIndex?: boolean
     createdAt?: boolean
     updatedAt?: boolean
@@ -6639,6 +6648,7 @@ export namespace Prisma {
     pageStart?: boolean
     pageEnd?: boolean
     coverTitle?: boolean
+    transferTo?: boolean
     orderIndex?: boolean
     createdAt?: boolean
     updatedAt?: boolean
@@ -6662,6 +6672,7 @@ export namespace Prisma {
       pageStart: number
       pageEnd: number
       coverTitle: string | null
+      transferTo: string | null
       orderIndex: number
       createdAt: Date
       updatedAt: Date
@@ -7065,6 +7076,7 @@ export namespace Prisma {
     readonly pageStart: FieldRef<"RegisterGroup", 'Int'>
     readonly pageEnd: FieldRef<"RegisterGroup", 'Int'>
     readonly coverTitle: FieldRef<"RegisterGroup", 'String'>
+    readonly transferTo: FieldRef<"RegisterGroup", 'String'>
     readonly orderIndex: FieldRef<"RegisterGroup", 'Int'>
     readonly createdAt: FieldRef<"RegisterGroup", 'DateTime'>
     readonly updatedAt: FieldRef<"RegisterGroup", 'DateTime'>
@@ -8510,6 +8522,7 @@ export namespace Prisma {
     pageStart: 'pageStart',
     pageEnd: 'pageEnd',
     coverTitle: 'coverTitle',
+    transferTo: 'transferTo',
     orderIndex: 'orderIndex',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
@@ -8944,6 +8957,7 @@ export namespace Prisma {
     pageStart?: IntFilter<"RegisterGroup"> | number
     pageEnd?: IntFilter<"RegisterGroup"> | number
     coverTitle?: StringNullableFilter<"RegisterGroup"> | string | null
+    transferTo?: StringNullableFilter<"RegisterGroup"> | string | null
     orderIndex?: IntFilter<"RegisterGroup"> | number
     createdAt?: DateTimeFilter<"RegisterGroup"> | Date | string
     updatedAt?: DateTimeFilter<"RegisterGroup"> | Date | string
@@ -8957,6 +8971,7 @@ export namespace Prisma {
     pageStart?: SortOrder
     pageEnd?: SortOrder
     coverTitle?: SortOrderInput | SortOrder
+    transferTo?: SortOrderInput | SortOrder
     orderIndex?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -8974,6 +8989,7 @@ export namespace Prisma {
     pageStart?: IntFilter<"RegisterGroup"> | number
     pageEnd?: IntFilter<"RegisterGroup"> | number
     coverTitle?: StringNullableFilter<"RegisterGroup"> | string | null
+    transferTo?: StringNullableFilter<"RegisterGroup"> | string | null
     orderIndex?: IntFilter<"RegisterGroup"> | number
     createdAt?: DateTimeFilter<"RegisterGroup"> | Date | string
     updatedAt?: DateTimeFilter<"RegisterGroup"> | Date | string
@@ -8987,6 +9003,7 @@ export namespace Prisma {
     pageStart?: SortOrder
     pageEnd?: SortOrder
     coverTitle?: SortOrderInput | SortOrder
+    transferTo?: SortOrderInput | SortOrder
     orderIndex?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -9007,6 +9024,7 @@ export namespace Prisma {
     pageStart?: IntWithAggregatesFilter<"RegisterGroup"> | number
     pageEnd?: IntWithAggregatesFilter<"RegisterGroup"> | number
     coverTitle?: StringNullableWithAggregatesFilter<"RegisterGroup"> | string | null
+    transferTo?: StringNullableWithAggregatesFilter<"RegisterGroup"> | string | null
     orderIndex?: IntWithAggregatesFilter<"RegisterGroup"> | number
     createdAt?: DateTimeWithAggregatesFilter<"RegisterGroup"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"RegisterGroup"> | Date | string
@@ -9472,6 +9490,7 @@ export namespace Prisma {
     pageStart: number
     pageEnd: number
     coverTitle?: string | null
+    transferTo?: string | null
     orderIndex?: number
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -9485,6 +9504,7 @@ export namespace Prisma {
     pageStart: number
     pageEnd: number
     coverTitle?: string | null
+    transferTo?: string | null
     orderIndex?: number
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -9498,6 +9518,7 @@ export namespace Prisma {
     pageStart?: IntFieldUpdateOperationsInput | number
     pageEnd?: IntFieldUpdateOperationsInput | number
     coverTitle?: NullableStringFieldUpdateOperationsInput | string | null
+    transferTo?: NullableStringFieldUpdateOperationsInput | string | null
     orderIndex?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -9511,6 +9532,7 @@ export namespace Prisma {
     pageStart?: IntFieldUpdateOperationsInput | number
     pageEnd?: IntFieldUpdateOperationsInput | number
     coverTitle?: NullableStringFieldUpdateOperationsInput | string | null
+    transferTo?: NullableStringFieldUpdateOperationsInput | string | null
     orderIndex?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -9524,6 +9546,7 @@ export namespace Prisma {
     pageStart: number
     pageEnd: number
     coverTitle?: string | null
+    transferTo?: string | null
     orderIndex?: number
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -9536,6 +9559,7 @@ export namespace Prisma {
     pageStart?: IntFieldUpdateOperationsInput | number
     pageEnd?: IntFieldUpdateOperationsInput | number
     coverTitle?: NullableStringFieldUpdateOperationsInput | string | null
+    transferTo?: NullableStringFieldUpdateOperationsInput | string | null
     orderIndex?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -9548,6 +9572,7 @@ export namespace Prisma {
     pageStart?: IntFieldUpdateOperationsInput | number
     pageEnd?: IntFieldUpdateOperationsInput | number
     coverTitle?: NullableStringFieldUpdateOperationsInput | string | null
+    transferTo?: NullableStringFieldUpdateOperationsInput | string | null
     orderIndex?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -9994,6 +10019,7 @@ export namespace Prisma {
     pageStart?: SortOrder
     pageEnd?: SortOrder
     coverTitle?: SortOrder
+    transferTo?: SortOrder
     orderIndex?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -10013,6 +10039,7 @@ export namespace Prisma {
     pageStart?: SortOrder
     pageEnd?: SortOrder
     coverTitle?: SortOrder
+    transferTo?: SortOrder
     orderIndex?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -10025,6 +10052,7 @@ export namespace Prisma {
     pageStart?: SortOrder
     pageEnd?: SortOrder
     coverTitle?: SortOrder
+    transferTo?: SortOrder
     orderIndex?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -11131,6 +11159,7 @@ export namespace Prisma {
     pageStart: number
     pageEnd: number
     coverTitle?: string | null
+    transferTo?: string | null
     orderIndex?: number
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -11143,6 +11172,7 @@ export namespace Prisma {
     pageStart: number
     pageEnd: number
     coverTitle?: string | null
+    transferTo?: string | null
     orderIndex?: number
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -11226,6 +11256,7 @@ export namespace Prisma {
     pageStart?: IntFieldUpdateOperationsInput | number
     pageEnd?: IntFieldUpdateOperationsInput | number
     coverTitle?: NullableStringFieldUpdateOperationsInput | string | null
+    transferTo?: NullableStringFieldUpdateOperationsInput | string | null
     orderIndex?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -11238,6 +11269,7 @@ export namespace Prisma {
     pageStart?: IntFieldUpdateOperationsInput | number
     pageEnd?: IntFieldUpdateOperationsInput | number
     coverTitle?: NullableStringFieldUpdateOperationsInput | string | null
+    transferTo?: NullableStringFieldUpdateOperationsInput | string | null
     orderIndex?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string

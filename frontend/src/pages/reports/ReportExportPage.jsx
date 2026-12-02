@@ -98,6 +98,7 @@ export const ReportExportPage = () => {
     setLoadingPreview(true);
     try {
       const params = {
+        part,
         fiscalYear: fiscalYear || undefined,
         categoryId: categoryId || undefined,
         equipmentTypeId: equipmentTypeId || undefined,
@@ -117,7 +118,7 @@ export const ReportExportPage = () => {
     } finally {
       if (requestId === previewRequestId.current) setLoadingPreview(false);
     }
-  }, [fiscalYear, categoryId, equipmentTypeId, locationId, status]);
+  }, [part, fiscalYear, categoryId, equipmentTypeId, locationId, status]);
 
   useEffect(() => {
     handleLoadPreview();
@@ -141,7 +142,9 @@ export const ReportExportPage = () => {
       const filenameMatch = /filename\*=UTF-8''([^;]+)/i.exec(disposition);
       const fileName = filenameMatch
         ? decodeURIComponent(filenameMatch[1])
-        : `${part === 1 ? '03' : '04'} ${fiscalYear} สบร. (บำรุงรักษา) ส่วนที่ ${part}.xlsx`;
+        : part === 3
+          ? `05 ${fiscalYear} สบพ. ตัดโอน.xlsx`
+          : `${part === 1 ? '03' : '04'} ${fiscalYear} สบร. (บำรุงรักษา) ส่วนที่ ${part}.xlsx`;
       reportApi.downloadBlob(blob, fileName);
       toast.success('ส่งออกไฟล์ Excel สำเร็จ');
     } catch (err) {
@@ -238,6 +241,7 @@ export const ReportExportPage = () => {
             >
               <option value={1}>ส่วนที่ 1 (ไฟล์ 03)</option>
               <option value={2}>ส่วนที่ 2 (ไฟล์ 04)</option>
+              <option value={3}>ส่วนที่ 3 (ตัดโอน — ไฟล์ 05)</option>
             </select>
           </div>
 

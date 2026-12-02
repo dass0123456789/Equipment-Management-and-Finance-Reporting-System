@@ -27,10 +27,18 @@ test('buildItemLines: มี layoutLines แต่ต้นฉบับไม่
   assert.deepEqual(lines['2'], []);
 });
 
-test('buildItemLines: layoutLines เก็บคอลัมน์ 2 ว่างไว้ → เว้นว่าง', () => {
+test('buildItemLines: layoutLines มีคีย์ 2 แต่ว่าง (ถูกล้างเพราะแก้เลข) → render เลขจาก DB', () => {
   const lines = registerReportService.buildItemLines({
     asset,
     layoutLines: JSON.stringify({ 2: [''], 3: ['วิทยุรับ-ส่ง'] }),
+  });
+  assert.deepEqual(lines['2'], ['07-20102']);
+});
+
+test('buildItemLines: เลขตัวแทน BOOK-… และคอลัมน์ 2 ถูกล้าง → ยังเว้นว่าง', () => {
+  const lines = registerReportService.buildItemLines({
+    asset: { ...asset, assetNumber: 'BOOK-1-3-1' },
+    layoutLines: JSON.stringify({ 2: [], 3: ['วิทยุรับ-ส่ง'] }),
   });
   assert.deepEqual(lines['2'], []);
 });

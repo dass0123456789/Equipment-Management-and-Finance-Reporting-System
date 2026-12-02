@@ -108,7 +108,7 @@
 ### ขอบเขตที่ 3.5: เล่มทะเบียนตามโครงใน DB (Register Book Export)
 > ระบบใหม่ที่แทน `export-excel` เดิม เพื่อให้ได้ไฟล์ตรงกับต้นฉบับ 03 (ส่วนที่ 1) / 04 (ส่วนที่ 2) จริง
 
-- **ตารางใหม่:** `RegisterGroup` (1 กลุ่ม = 1 worksheet: part, label, pageStart, pageEnd, orderIndex, coverTitle) และ `RegisterPlacement` (ตำแหน่งรายการ: assetId + groupId ไม่ซ้ำ, page, orderInPage, `layoutLines` JSON string)
+- **ตารางใหม่:** `RegisterGroup` (1 กลุ่ม = 1 worksheet: part, label, pageStart, pageEnd, orderIndex, coverTitle, `transferTo` สำหรับเล่มตัดโอน) และ `RegisterPlacement` (ตำแหน่งรายการ: assetId + groupId ไม่ซ้ำ, page, orderInPage, `layoutLines` JSON string)
 - **แผ่นที่เป็นข้อมูลถาวร** — ห้าม renumber; แผ่นที่ไม่มีรายการเหลือ → ข้าม (ไม่ renumber)
 - **การเรนเดอร์ (`register-report.service.js`):** 1 หน้า = 6 แถวหัว + พื้นที่ข้อมูลคงที่ **22 แถว** (เติมแถวว่างมีเส้นตารางจนเต็มแผ่น) + แถวว่างไม่มีเส้น 1 แถว + 2 แถวลงนาม merge `A:Q`; มี manual row break ทุก block; งบข้อมูล/หน้า 412.5pt (row = จำนวนบรรทัด × 18.75pt) เกิน → HTTP 422 พร้อมบอกเลขแผ่น — 1 ตารางเต็ม 1 หน้า A4 นอนเสมอ แม้ข้อมูลไม่เต็ม; ตั้งพิมพ์ `fitToPage=true` + `fitToWidth=1` + `fitToHeight=0` (ย่อเฉพาะความกว้าง, ห้ามล็อกความสูงเพราะจะเพิกเฉย manual break)
 - **เส้นตาราง:** ใช้ `thin` สีดำ (เส้นต่อเนื่อง) ทุกเส้น และ **normalize ให้แต่ละขอบมีเส้นเดียว** — `border-right` ทุกคอลัมน์ + `border-left` เฉพาะคอลัมน์ 1 (ห้ามมี left+right ซ้ำที่ขอบเดียวกัน เพราะจะทำให้ preview เห็นบางเส้นหนากว่าอื่น); แถวกลุ่มเลขช่องมี `border-top` และ `header2`/แถวข้อมูลสุดท้ายมี `border-bottom`
@@ -122,20 +122,32 @@
   - `GET /api/reports/export-book?part=1|2&fiscalYear=` — ดาวน์โหลดเล่มเต็ม (ADMIN, ASSET_MANAGER); ไม่มี part → 400
   - `GET /api/register/groups?part=` — รายการกลุ่ม + จำนวนรายการ/แผ่นว่าง
   - `GET /api/register/groups/:id/pages` — หน้าและรายการในกลุ่ม
+  - `GET /api/register/groups/:id/slots` — ทุกแผ่นในช่วง pageStart–pageEnd (รวมแผ่นว่าง) + `usedLines`/`capacity`/`isFull` + `lastPageWithItems` + `newPage { page, canCreate, reason }`
   - `POST/PATCH/DELETE /api/register/groups` — จัดการกลุ่ม
   - `PATCH /api/register/placements/:id` — ย้ายแผ่นที่/แก้ layoutLines
+  - `DELETE /api/register/placements/:id` — นำรายการออกจากเล่ม (ลบเฉพาะ placement ไม่ลบ Asset)
+  - `GET /api/register/unplaced` — รายการที่ยังไม่ถูกจัดเข้าเล่มเลย (ไม่มี placement ในทุกส่วน) เรียงตาม createdAt
   - `POST /api/register/groups/:id/pages` — แทรกแผ่นกลาง (เลื่อนแผ่นที่ ≥ เป้าหมายขึ้น 1 ทั้งเล่ม)
-  - `POST /api/register/assign-unplaced` — นำรายการที่ยังไม่ถูกจัดเข้าเล่มต่อท้ายกลุ่มสุดท้าย
+  - `POST /api/register/assign-unplaced` — `{ part, groupId, assetIds? }` นำรายการที่ยังไม่มี placement ในทุกส่วนไปต่อท้าย "กลุ่มปลายทางที่เลือก" (ต่อท้ายตาม createdAt; แผ่นเต็ม → สร้างแผ่นใหม่ให้อัตโนมัติ)
+- **การจัดเข้าเล่มจากฟอร์มครุภัณฑ์ (กติกากลาง `placement.service.js`):**
+  - สร้างครุภัณฑ์บังคับเลือก `groupId` 1 กลุ่ม (validator + service → 400 ถ้าไม่เลือก) แล้วต่อท้ายกลุ่มใน transaction เดียวกัน
+  - **เลือกแผ่นได้ 3 แบบ:** ไม่ระบุ → ต่อท้าย "แผ่นสุดท้ายที่มีรายการจริง" (กลุ่มว่าง → `pageStart`); ระบุ `page` → ลงแผ่นนั้น; `newPage: true` → สร้างแผ่น `pageEnd + 1` แล้วขยาย `pageEnd`
+  - **รายการเดียว (strict):** ถ้าแผ่นที่เลือกไม่พอ → 422 บอก `ใช้ไป x/22 เหลือ y แถว` ไม่ย้ายเงียบ ๆ
+  - **หลายรายการ (auto, assign-unplaced):** เติมแผ่นที่เลือกให้เต็ม → ไล่แผ่นถัดไปในช่วงกลุ่ม (รวมแผ่นว่าง) → สร้างแผ่นใหม่ต่อท้าย; ถ้ากลุ่มไม่ใช่กลุ่มสุดท้ายจนสร้างแผ่นไม่ได้ → 422 ทั้งชุด (transaction ไม่บันทึกเลย)
+  - **ห้ามสร้างแผ่นใหม่ถ้าเลขชนกลุ่มถัดไป** → 409 พร้อมแนะนำให้ใช้ "แทรกแผ่นกลาง" ที่ `/reports/layout` (ไม่ renumber); UI disable ตัวเลือกนี้พร้อมเหตุผล
+  - แก้ไขครุภัณฑ์: ฟิลด์ที่เปลี่ยนจริง → ล้าง `layoutLines` เฉพาะคอลัมน์นั้น (`[]`) ในทุก placement เพื่อให้ export render จาก DB; ย้ายกลุ่ม/แผ่น → ลบ placement เดิมแล้วลงใหม่โดยคง `layoutLines` (หักพื้นที่ของรายการเดิมออกก่อนตรวจความจุ)
+  - สร้างกลุ่มใหม่จากฟอร์ม: ส่งแค่ `part` + `label` → ระบบตั้ง `pageStart = pageEnd = max(pageEnd ของส่วน) + 1`, `orderIndex = last + 1`, ไม่มีปก
+  - ครุภัณฑ์ที่ยังไม่มี placement ในทุกส่วน → `GET /api/assets?unplaced=true`, ป้าย "ยังไม่ถูกจัดเข้าเล่ม" ในรายการครุภัณฑ์ และปุ่มนำออกจากเล่มใน `/reports/layout`
 - **Seed:** `npm run register:seed -- --force --create-missing` อ่าน `backend/templates/source/03*.xlsx` + `04*.xlsx` → สร้างกลุ่ม/ตำแหน่ง/Asset ที่ขาด (idempotent) + `prisma/seed-unmatched.csv` สำหรับรายการที่ไม่มีเลขครุภัณฑ์
 - **Golden test:** `npm run report:golden` เทียบไฟล์ที่ render กับต้นฉบับเชิงความหมายต่อแผ่น
 - **หน้าเว็บ:** `/reports/layout` (`BookLayoutPage.jsx`, ADMIN/ASSET_MANAGER) และหน้า `/reports` มีตัวเลือกส่วนที่ 1/2 (ค่าเริ่มต้น = ส่วนที่ 1) โดยส่งออกเป็นเล่มเต็มเท่านั้น (ตัวกรองใช้แค่ preview)
 
 ### ขอบเขตที่ 3.6: นำเข้าไฟล์แบบทะเบียนครุภัณฑ์ (Import Excel)
 - **API endpoints** (`/api/imports`, สิทธิ์ ADMIN + ASSET_MANAGER, ไฟล์ .xlsx ≤ 10 MB ผ่าน multer memory storage):
-  - `POST /api/imports/preview` — multipart: `file`, `part` (1|2), `replaceGroups` (true/false) → แกะ+วางแผนเล่ม (ไม่เขียน DB)
+  - `POST /api/imports/preview` — multipart: `file`, `part` (1|2|3), `replaceGroups` (true/false) → แกะ+วางแผนเล่ม (ไม่เขียน DB)
   - `POST /api/imports/commit` — ฟิลด์เดียวกัน → เขียน Asset + โครงเล่มใน `prisma.$transaction` เดียว (สำเร็จทั้งหมดหรือไม่เขียนอะไรเลย)
 - **Parser:** ใช้ `register-parse.service.js` ตัวเดียวกับ seed (ห้ามมี parser ซ้ำ) — ได้กลุ่ม/แผ่นที่จริง/`layoutLines` บรรทัดเดิม (คอลัมน์ 2–12)
-  - ข้าม sheet ที่ซ่อน และ sheet ชื่อขึ้นต้น `ตัดโอน` (กติกาเดียวกับ seed)
+  - ข้าม sheet ที่ซ่อน และ (โหมดนำเข้าเล่มปกติ) ข้าม sheet ชื่อขึ้นต้น `ตัดโอน` — โหมด `part = 3` จะเลือกเฉพาะ sheet `ตัดโอน` แทน
   - จุดเริ่มหน้า = คอลัมน์ A ขึ้นต้น "แบบทะเบียนครุภัณฑ์"; จบตาราง = แถว "(ลงชื่อ"/"ผู้ตรวจสอบ"
   - ข้ามแถวระบบ: "แผ่นที่ N", "ส่วนราชการ", กลุ่มเลขช่อง `(4)(5)...`, หัวตาราง (เริ่ม "วัน เดือน ปี" แล้วข้ามแถวที่มี ≥2 keyword หัวตารางต่อเนื่อง)
   - แถวที่คอลัมน์ A มีค่า = เริ่มรายการใหม่; แถวต่อเนื่อง (A ว่าง) = เติมลงรายการเดิม; เซลล์ `"` ไม่เติมซ้ำ
@@ -152,8 +164,23 @@
   - ประเภท/ชนิด/สถานที่ไม่พบ → สร้างใหม่ และเติม `Category.code` ให้ 4 ประเภทที่รู้จัก (7440/7450/7460/7470); ชื่ออื่นปล่อย null
   - `custodian` = null — คอลัมน์ 12 ทั้งก้อนเก็บใน `remarks` (export ใช้ `layoutLines` จึงตรงต้นฉบับ)
   - ตรวจพื้นที่พิมพ์ 22 แถว/แผ่น (412.5pt) ก่อนเขียน DB — เกิน → HTTP 422 พร้อมเลขแผ่น
-- **หน้าเว็บ:** `/imports` (ADMIN/ASSET_MANAGER) — dropdown ส่วนที่ 1/2 (เดาจากชื่อไฟล์ 03/04), checkbox "แทนที่โครงเล่มของกลุ่มที่มีอยู่", การ์ดสรุปเล่ม (กลุ่ม/แผ่น/ตำแหน่ง + สถานะ create/replace/keep), ตารางตัวอย่าง, รายการ BOOK-…, แล้วจึงยืนยัน
-- **Test:** `npm test` — unit test ของ `register-asset.service` + integration test import ไฟล์ต้นฉบับ 2 ส่วน (คาด 6 กลุ่ม / 71 แผ่น / 161 placement) แล้ว export ได้จำนวนหน้าเท่าเดิม
+- **หน้าเว็บ:** `/imports` (ADMIN/ASSET_MANAGER) — dropdown ส่วนที่ 1/2/3 (เดาจากชื่อไฟล์ 03/04/05 หรือ "ตัดโอน"), checkbox "แทนที่โครงเล่มของกลุ่มที่มีอยู่", การ์ดสรุปเล่ม (กลุ่ม/แผ่น/ตำแหน่ง + สถานะ create/replace/keep), ตารางตัวอย่าง, รายการ BOOK-…, แล้วจึงยืนยัน
+- **Test:** `npm test` — unit test ของ `register-asset.service` + integration test import ไฟล์ต้นฉบับ 2 ส่วน (คาด 6 กลุ่ม / 71 แผ่น / 161 placement) และ import ชีต `ตัดโอน` (1 กลุ่ม / 3 รายการ / ชื่อไฟล์ 05)
+
+### ขอบเขตที่ 3.7: เล่มตัดโอน (Transfer Book — ไฟล์ 05)
+> เอกสารส่งมอบครุภัณฑ์ให้หน่วยงานผู้รับโอน ใช้ตาราง `RegisterGroup`/`RegisterPlacement` เดิม โดยกำหนด `part = 3`
+
+- **`RegisterGroup` เพิ่มฟิลด์ `transferTo String?`** — หน่วยงานผู้รับโอน ใช้เฉพาะ `part = 3` (ชื่อเรื่อง `แบบทะเบียนครุภัณฑ์ สบพ. ตัดโอนให้ {transferTo}`)
+- **ลำดับเลขแผ่น:** เป็นชุดของตัวเอง 1..N แยกจากเล่มหลัก — **import บีบเลขให้ต่อเนื่อง 1..N ครั้งเดียว** หลังจากนั้นเป็นข้อมูลถาวร (ห้าม renumber)
+- **ฟอร์ม:** 22 แถวข้อมูล/แผ่นเท่ากับเล่มปกติ (engine เดิม, A4 นอน, `fitToWidth=1`/`fitToHeight=0`, manual break)
+  - **หน้าแรกของแต่ละกลุ่ม:** หัวเรื่องตัดโอน + **ไม่มี** บล็อก `ประเภท (2) / ชื่อหรือชนิดครุภัณฑ์ (3) / หน่วยงาน (1)`
+  - **หน้าถัดไป:** `แบบทะเบียนครุภัณฑ์` + หัวบล็อกครบเหมือนเล่มปกติ
+  - **ท้ายทุกหน้า:** แถว `ผู้ตรวจสอบ` 3 ช่อง (merge `A:C` / `D:G` / `H:Q`) + **เฉพาะหน้าแรกของกลุ่ม** เพิ่มแถว `ประธานกรรมการ/กรรมการ…` 2 แถว (merge `A:Q`)
+  - ไม่มีปก text box (ต้นฉบับชีต `ตัดโอน` ไม่มีรูปวาด)
+- **ชื่อไฟล์:** `05 {fiscalYear} สบพ. ตัดโอนให้ {transferTo}.xlsx` (ผู้รับเดียว) หรือ `05 {fiscalYear} สบพ. ตัดโอน.xlsx` (หลายผู้รับ) + กรองปีงบประมาณแบบสะสมเหมือนเล่มอื่น
+- **Import (part 3):** อัปโหลดไฟล์ 03 แล้ว parse เฉพาะชีต `ตัดโอน` → ได้ 1 กลุ่มชื่อ `ตัดโอน`, `transferTo` ดึงจากหัวเรื่อง (`… ตัดโอนให้ สวก.` → `สวก`) — **ไม่เขียนทับข้อมูลหลักของ Asset เดิม** (ชีตนี้ใช้คอลัมน์ 8 เป็นหน่วยงานผู้รับโอน ไม่ใช่สถานที่ใช้งาน) รายการที่ไม่มี Asset เดิมจะถูกสร้างใหม่
+- **API:** `GET /api/register/groups?part=3`, `GET /api/register/groups/:id/slots`, `POST /api/register/placements` (เพิ่มครุภัณฑ์ที่มีอยู่แล้วเข้าเล่ม; ซ้ำกลุ่มเดิม → 409), `POST/PATCH/DELETE /api/register/groups`, `GET /api/reports/preview?part=3`, `GET /api/reports/export-book?part=3&fiscalYear=`
+- **หน้าเว็บ:** `/reports/layout` — ตัวเลือกส่วนที่ 3, ป้าย "ผู้รับโอน", ปุ่ม "สร้างกลุ่มใหม่" และ "เพิ่มครุภัณฑ์เข้าเล่ม" (ค้นหาครุภัณฑ์ใดก็ได้แล้วเลือกแผ่น); `/reports` — preview ส่วนที่ 3 (export ยังเป็นไฟล์ 05); ฟอร์มครุภัณฑ์ — เลือกส่วนที่ 3 + กรอก `transferTo` เมื่อสร้างกลุ่มใหม่
 
 ### ขอบเขตที่ 4: หน้า Dashboard
 - แสดงสถิติสรุป 5 การ์ด:
@@ -195,8 +222,8 @@ Asset         ← ครุภัณฑ์ (id, assetNumber, name, serialNumber,
                  disbursementProof, changeDetails, changeDocumentRef,
                  custodian, status, remarks,
                  categoryId, equipmentTypeId, locationId)
-RegisterGroup ← กลุ่มหน้าของเล่ม (id, part, label, pageStart, pageEnd,
-                 coverTitle, orderIndex)
+RegisterGroup ← กลุ่มหน้าของเล่ม (id, part [1|2|3=ตัดโอน], label,
+                 pageStart, pageEnd, coverTitle, transferTo, orderIndex)
 RegisterPlacement ← ตำแหน่งในเล่ม (id, assetId, groupId, page,
                  orderInPage, layoutLines) — unique (assetId, groupId)
 

@@ -72,11 +72,12 @@ model Asset {
 // เลขแผ่นที่เป็นข้อมูลถาวร — ห้าม renumber (ดู PROGRESS_REGISTER_BOOK.md ข้อ 2)
 model RegisterGroup {
   id         String              @id @default(uuid())
-  part       Int // 1 = ส่วนที่ 1 (ไฟล์ 03), 2 = ส่วนที่ 2 (ไฟล์ 04)
+  part       Int // 1 = ส่วนที่ 1 (ไฟล์ 03), 2 = ส่วนที่ 2 (ไฟล์ 04), 3 = เล่มตัดโอน (ไฟล์ 05)
   label      String // คำเรียกกลุ่มที่คนตั้ง เช่น "วิทยุ อส.", "โต๊ะ เก้าอี้"
   pageStart  Int // แผ่นที่แรกของกลุ่ม
   pageEnd    Int // แผ่นที่สุดท้ายของกลุ่ม
   coverTitle String? // ข้อความปกของกลุ่ม (เฟส 2: ปกย่อย "วิทยุ อส.")
+  transferTo String? // หน่วยงานผู้รับโอน (เฉพาะ part 3) — ใช้ในหัวเรื่อง "… ตัดโอนให้ {transferTo}"
   orderIndex Int                 @default(0)
   placements RegisterPlacement[]
   createdAt  DateTime            @default(now())

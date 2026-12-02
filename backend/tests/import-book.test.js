@@ -125,6 +125,56 @@ test(
   }
 );
 
+test(
+  'import ชีต "ตัดโอน" (part 3) → 1 กลุ่ม / 3 รายการ / บีบเลขแผ่น 1..N + ดึงผู้รับโอน',
+  { skip: !hasDevDb },
+  async () => {
+    const buffer = await fs.promises.readFile(path.join(SOURCE_DIR, SOURCES[1]));
+
+    const preview = await importService.previewImport(buffer, { part: 3, replaceGroups: true });
+    assert.equal(preview.book.part, 3);
+    assert.equal(preview.book.summary.groups, 1);
+    assert.equal(preview.book.summary.placements, 3);
+    assert.equal(preview.book.groups[0].label, 'ตัดโอน');
+    assert.equal(preview.book.groups[0].pageStart, 1);
+    assert.equal(preview.book.groups[0].pageEnd, 1);
+    assert.equal(preview.book.groups[0].transferTo, 'สวก');
+
+    const result = await importService.commitImport(buffer, { part: 3, replaceGroups: true });
+    assert.equal(result.book.placementsCreated, 3);
+    assert.equal(result.book.groupsCreated + result.book.groupsReplaced, 1);
+
+    const groups = await prisma.registerGroup.findMany({ where: { part: 3 } });
+    assert.equal(groups.length, 1);
+    assert.equal(groups[0].transferTo, 'สวก');
+    assert.equal(await prisma.registerPlacement.count({ where: { group: { part: 3 } } }), 3);
+
+    // export ต้องได้ไฟล์ 05 + หัวเรื่องตัดโอนเฉพาะหน้าแรก + ไม่มีแถวประเภท (2)
+    const { buffer: exported, filename, stats } = await reportService.generateBookExcel({
+      part: 3,
+      fiscalYear: 2568,
+    });
+    assert.equal(stats.groups, 1);
+    assert.equal(stats.pages, 1);
+    assert.equal(stats.placements, 3);
+    assert.match(filename, /^05 2568 สบพ\. ตัดโอนให้ สวก\.xlsx$/);
+
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(exported);
+    const sheet = workbook.worksheets[0];
+    assert.match(String(sheet.getCell('A1').value), /ตัดโอนให้ สวก/);
+    // แถวที่ 3 ของเล่มตัดโอนหน้าแรก = แถวกลุ่มเลขช่อง (4)… ไม่ใช่แถวประเภท (2)
+    assert.equal(sheet.getCell('B3').value, '(4)');
+    assert.ok(!String(sheet.getCell('A3').value || '').includes('ประเภท'));
+
+    // ทุกแผ่นมีแถว "ผู้ตรวจสอบ" (3 ช่อง) และหน้าแรกมีแถวกรรมการ
+    const colA = [];
+    sheet.eachRow((row) => colA.push(String(row.getCell(1).value || '')));
+    assert.ok(colA.some((text) => text.includes('ผู้ตรวจสอบ')));
+    assert.ok(colA.some((text) => text.includes('ประธานกรรมการ')));
+  }
+);
+
 test.after(async () => {
   await prisma.$disconnect();
   if (hasDevDb) {

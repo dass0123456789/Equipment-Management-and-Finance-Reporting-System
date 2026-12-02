@@ -20,9 +20,10 @@ const formatThaiDate = (iso) => {
   return `${d.getUTCDate()} ${THAI_MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear() + 543}`;
 };
 
-/** เดาส่วนของเล่มจากชื่อไฟล์: "03"/"04" หรือ "ส่วนที่ 1/2" (ผู้ใช้แก้ได้) */
+/** เดาส่วนของเล่มจากชื่อไฟล์: "03"/"04"/"05"/"ตัดโอน" (ผู้ใช้แก้ได้) */
 const detectPart = (filename) => {
   const name = String(filename || '');
+  if (/ตัดโอน|ส่วนที่\s*3|(^|\D)05(\D|$)/.test(name)) return 3;
   if (/ส่วนที่\s*2/.test(name)) return 2;
   if (/ส่วนที่\s*1/.test(name)) return 1;
   if (/(^|\D)04(\D|$)/.test(name)) return 2;
@@ -91,7 +92,7 @@ const ImportExcelPage = () => {
   };
 
   const handlePartChange = async (value) => {
-    const nextPart = Number(value) === 2 ? 2 : 1;
+    const nextPart = [1, 2, 3].includes(Number(value)) ? Number(value) : 1;
     setPart(nextPart);
     if (file) await runPreview(file, { part: nextPart, replaceGroups });
   };
@@ -156,7 +157,7 @@ const ImportExcelPage = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label htmlFor="import-part" className="block text-xs font-semibold text-slate-600 mb-1.5">
-              ส่วนของเล่ม (ไฟล์ 03 = ส่วนที่ 1, ไฟล์ 04 = ส่วนที่ 2)
+              ส่วนของเล่ม (ไฟล์ 03 = ส่วนที่ 1, ไฟล์ 04 = ส่วนที่ 2, ตัดโอน = ส่วนที่ 3)
             </label>
             <select
               id="import-part"
@@ -167,6 +168,7 @@ const ImportExcelPage = () => {
             >
               <option value={1}>ส่วนที่ 1 (ไฟล์ 03)</option>
               <option value={2}>ส่วนที่ 2 (ไฟล์ 04)</option>
+              <option value={3}>ส่วนที่ 3 (ตัดโอน — ชีต “ตัดโอน” ในไฟล์ 03)</option>
             </select>
             <p className="text-[11px] text-slate-400 mt-1">ระบบเดาจากชื่อไฟล์ให้ — แก้ได้ก่อนยืนยัน</p>
           </div>
@@ -269,6 +271,7 @@ const ImportExcelPage = () => {
                 <span className="ml-2 font-normal text-slate-500">
                   {book.summary.groups} กลุ่ม · {book.summary.pages} แผ่น · {book.summary.placements} ตำแหน่ง
                   · สร้างครุภัณฑ์ใหม่ {book.summary.assetsToCreate} · อัปเดต {book.summary.assetsToUpdate}
+                  {book.summary.assetsToKeep > 0 ? ` · ใช้ข้อมูลเดิม ${book.summary.assetsToKeep}` : ''}
                 </span>
               </div>
               <div className="divide-y divide-slate-100">
@@ -279,6 +282,11 @@ const ImportExcelPage = () => {
                       <div className="flex items-center gap-2">
                         <span className={`px-2 py-0.5 rounded-full font-semibold ${meta.className}`}>{meta.label}</span>
                         <span className="font-medium text-slate-700">{group.label}</span>
+                        {group.transferTo && (
+                          <span className="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-semibold">
+                            ผู้รับโอน: {group.transferTo}
+                          </span>
+                        )}
                         <span className="text-slate-500">
                           แผ่น {group.pageStart}-{group.pageEnd} · {group.pages.length} แผ่น · {group.placements} รายการ
                           {group.placeholders > 0 ? ` · ไม่มีเลข ${group.placeholders}` : ''}

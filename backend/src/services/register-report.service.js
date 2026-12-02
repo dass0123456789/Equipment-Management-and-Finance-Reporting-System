@@ -45,6 +45,9 @@ const PAGE_BODY_PT = DATA_ROWS_PER_PAGE * LINE_PT;
 const COLUMN_WIDTHS = [11, 18.86, 31, 10.71, 13.14, 11.71, 14, 11, 8.71, 9.29, 9.86, 13.57];
 
 const TITLE_TEXT = 'แบบทะเบียนครุภัณฑ์';
+const TRANSFER_PART = 3; // เล่มตัดโอน (ไฟล์ 05)
+const TRANSFER_TITLE_PREFIX = 'แบบทะเบียนครุภัณฑ์ สบพ. ตัดโอนให้';
+const TRANSFER_TITLE_FALLBACK = 'แบบทะเบียนครุภัณฑ์ สบพ. ตัดโอน';
 const AGENCY_TEXT = 'ส่วนราชการ        กรมประชาสัมพันธ์';
 const TABLE_HEADER_LINE_1 = [
   'วัน เดือน ปี',
@@ -80,6 +83,8 @@ const SIGNATURE_LINE_1 =
   '    (ลงชื่อ) ……..……………….....……….. ประธานกรรมการ   (ลงชื่อ).........................................กรรมการ   (ลงชื่อ)........................................กรรมการ   ';
 const SIGNATURE_LINE_2 =
   '    (ลงชื่อ) ……..….....……………………..กรรมการและเลขานุการ   (ลงชื่อ).........................................กรรมการและผู้ช่วยเลขานุการ  ';
+// แถวลงนาม "ผู้ตรวจสอบ" ของเล่มตัดโอน (3 ช่อง ท้ายทุกแผ่น)
+const EXAMINER_TEXT = '(ลงชื่อ) ……..……………………….. ผู้ตรวจสอบ';
 
 const THAI_MONTHS_SHORT = [
   'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.',
@@ -164,14 +169,17 @@ class RegisterReportService {
   buildItemLines(placement) {
     const asset = placement.asset;
     const stored = this.parseLayoutLines(placement.layoutLines);
-    // "ต้นฉบับคือความจริง": ถ้ามี layoutLines แล้วต้นฉบับไม่มีเลขในคอลัมน์ 2 → เว้นว่าง
+    // "ต้นฉบับคือความจริง": ถ้ามี layoutLines แล้วต้นฉบับไม่มีคีย์คอลัมน์ 2 → เว้นว่าง
+    // ถ้าคีย์ 2 มีอยู่แต่ไม่มีข้อความ (ถูกล้างเพราะแก้เลขครุภัณฑ์) → render เลขใหม่จาก DB
     // ถ้าไม่มี layoutLines เลย (ข้อมูลสร้างเอง) → ใช้ assetNumber เว้นแต่เป็นเลขตัวแทน BOOK-…
     const hasStoredLayout = Boolean(placement.layoutLines && String(placement.layoutLines).trim());
-    const fallbackAssetNumber = hasStoredLayout
-      ? null
-      : isPlaceholderAssetNumber(asset.assetNumber)
-        ? null
-        : asset.assetNumber || null;
+    const hasStoredNumberKey = Object.prototype.hasOwnProperty.call(stored, '2');
+    const fallbackAssetNumber =
+      !hasStoredLayout || hasStoredNumberKey
+        ? isPlaceholderAssetNumber(asset.assetNumber)
+          ? null
+          : asset.assetNumber || null
+        : null;
 
     const fallback = {
       1: [this.formatThaiDateShort(asset.acquisitionDate) || '-'],
@@ -221,6 +229,7 @@ class RegisterReportService {
 
     return {
       fiscalYear: resolvedFiscalYear,
+      part: Number(part),
       groups: groups.map((group) => {
         const eligible = group.placements.filter((placement) => {
           if (!cutoff) return true;
@@ -238,6 +247,7 @@ class RegisterReportService {
           pageStart: group.pageStart,
           pageEnd: group.pageEnd,
           coverTitle: group.coverTitle,
+          transferTo: group.transferTo || null,
           pages: [...pages.entries()]
             .sort((a, b) => a[0] - b[0])
             .map(([page, placements]) => ({ page, placements })),
@@ -310,12 +320,15 @@ class RegisterReportService {
     const black = () => ({ style: 'thin', color: { argb: 'FF000000' } });
 
     // แถวประเภท (category) เคยมีเส้นล่างบางคอลัมน์จาก template → เอาออก กันเส้นซ้ำกับเส้นบนตาราง
-    for (let column = 1; column <= COLUMN_COUNT; column += 1) {
-      const cell = worksheet.getCell(categoryRow, column);
-      if (cell.border && typeof cell.border === 'object' && cell.border.bottom) {
-        const next = { ...cell.border };
-        delete next.bottom;
-        cell.border = next;
+    // (เล่มตัดโอนหน้าแรกไม่มีแถวนี้ → ข้าม)
+    if (categoryRow) {
+      for (let column = 1; column <= COLUMN_COUNT; column += 1) {
+        const cell = worksheet.getCell(categoryRow, column);
+        if (cell.border && typeof cell.border === 'object' && cell.border.bottom) {
+          const next = { ...cell.border };
+          delete next.bottom;
+          cell.border = next;
+        }
       }
     }
 
@@ -345,7 +358,8 @@ class RegisterReportService {
   }
 
   /** เขียน 1 block (1 แผ่นที่) เริ่มที่ startRow — คืน { endRow, bodyPt } */
-  buildPage(worksheet, startRow, page, styles) {
+  buildPage(worksheet, startRow, page, styles, options = {}) {
+    const { isTransfer = false, isFirstPageOfGroup = true, transferTo = null } = options;
     const assets = page.placements.map((placement) => placement.asset);
     const categories = [...new Set(assets.map((asset) => asset.category?.name).filter(Boolean))];
     const types = [...new Set(assets.map((asset) => asset.equipmentType?.name).filter(Boolean))];
@@ -357,7 +371,12 @@ class RegisterReportService {
     const titleRow = row;
     this.applyRowStyles(worksheet, titleRow, styles.title);
     worksheet.getRow(titleRow).height = ROW_HEIGHTS.title;
-    worksheet.getCell(titleRow, 1).value = TITLE_TEXT;
+    worksheet.getCell(titleRow, 1).value =
+      isTransfer && isFirstPageOfGroup
+        ? transferTo
+          ? `${TRANSFER_TITLE_PREFIX} ${transferTo}`
+          : TRANSFER_TITLE_FALLBACK
+        : TITLE_TEXT;
     row += 1;
 
     this.applyRowStyles(worksheet, row, styles.page);
@@ -367,13 +386,18 @@ class RegisterReportService {
     worksheet.getCell(row, COLUMN_COUNT + 1).value = ' ';
     row += 1;
 
-    this.applyRowStyles(worksheet, row, styles.category);
-    worksheet.getRow(row).height = ROW_HEIGHTS.category;
-    worksheet.getCell(row, 1).value = `ประเภท (2)      ${categories.join(', ')}`;
-    worksheet.getCell(row, 4).value = `ชื่อหรือชนิดครุภัณฑ์ (3)  ${types.join(', ')}`;
-    worksheet.getCell(row, 8).value = ` หน่วยงาน (1)    ${agencies.join(', ')}`;
-    worksheet.getCell(row, COLUMN_COUNT + 1).value = ' ';
-    row += 1;
+    // เล่มตัดโอน: หน้าแรกของกลุ่มไม่มีบล็อก ประเภท (2) / ชื่อหรือชนิด (3) / หน่วยงาน (1)
+    let categoryRow = null;
+    if (!(isTransfer && isFirstPageOfGroup)) {
+      this.applyRowStyles(worksheet, row, styles.category);
+      worksheet.getRow(row).height = ROW_HEIGHTS.category;
+      worksheet.getCell(row, 1).value = `ประเภท (2)      ${categories.join(', ')}`;
+      worksheet.getCell(row, 4).value = `ชื่อหรือชนิดครุภัณฑ์ (3)  ${types.join(', ')}`;
+      worksheet.getCell(row, 8).value = ` หน่วยงาน (1)    ${agencies.join(', ')}`;
+      worksheet.getCell(row, COLUMN_COUNT + 1).value = ' ';
+      categoryRow = row;
+      row += 1;
+    }
 
     this.applyRowStyles(worksheet, row, styles.group);
     worksheet.getRow(row).height = ROW_HEIGHTS.group;
@@ -447,7 +471,7 @@ class RegisterReportService {
     // ปรับเส้นตารางทั้ง block ให้เป็น thin+ดำ และมีเส้นขอบละ 1 เส้น (กัน preview หนาไม่เท่ากัน)
     const tableBottomRow = row - 1;
     this.normalizeTableBorders(worksheet, {
-      categoryRow: startRow + 2,
+      categoryRow,
       groupRow,
       header1Row: groupRow + 1,
       header2Row: groupRow + 2,
@@ -459,26 +483,43 @@ class RegisterReportService {
     worksheet.getRow(row).height = LINE_PT;
     row += SPACER_ROWS;
 
-    // แถวลงนาม
-    const signature1 = worksheet.getRow(row);
-    this.applyStyle(signature1.getCell(1), styles.signature1);
-    signature1.getCell(1).value = SIGNATURE_LINE_1;
-    worksheet.mergeCells(row, 1, row, PRINT_COLUMNS);
-    signature1.height = ROW_HEIGHTS.signature;
-    row += 1;
+    // เล่มตัดโอน: แถว "ผู้ตรวจสอบ" 3 ช่อง ท้ายทุกแผ่น
+    if (isTransfer) {
+      const examinerRow = worksheet.getRow(row);
+      const examinerCells = [1, 4, 8];
+      for (const column of examinerCells) {
+        this.applyStyle(examinerRow.getCell(column), styles.signature1);
+        examinerRow.getCell(column).value = EXAMINER_TEXT;
+      }
+      worksheet.mergeCells(row, 1, row, 3);
+      worksheet.mergeCells(row, 4, row, 7);
+      worksheet.mergeCells(row, 8, row, PRINT_COLUMNS);
+      examinerRow.height = ROW_HEIGHTS.signature;
+      row += 1;
+    }
 
-    const signature2 = worksheet.getRow(row);
-    this.applyStyle(signature2.getCell(1), styles.signature2);
-    signature2.getCell(1).value = SIGNATURE_LINE_2;
-    worksheet.mergeCells(row, 1, row, PRINT_COLUMNS);
-    signature2.height = ROW_HEIGHTS.signature;
-    row += 1;
+    // แถวลงนามกรรมการ (เล่มตัดโอน: เฉพาะหน้าแรกของกลุ่ม)
+    if (!isTransfer || isFirstPageOfGroup) {
+      const signature1 = worksheet.getRow(row);
+      this.applyStyle(signature1.getCell(1), styles.signature1);
+      signature1.getCell(1).value = SIGNATURE_LINE_1;
+      worksheet.mergeCells(row, 1, row, PRINT_COLUMNS);
+      signature1.height = ROW_HEIGHTS.signature;
+      row += 1;
+
+      const signature2 = worksheet.getRow(row);
+      this.applyStyle(signature2.getCell(1), styles.signature2);
+      signature2.getCell(1).value = SIGNATURE_LINE_2;
+      worksheet.mergeCells(row, 1, row, PRINT_COLUMNS);
+      signature2.height = ROW_HEIGHTS.signature;
+      row += 1;
+    }
 
     return { endRow: row - 1, bodyPt };
   }
 
   /** สร้าง worksheet ของกลุ่ม (ชื่อ sheet ตามช่วงแผ่นที่จริง) */
-  buildGroupWorksheet(workbook, group, styles, { coverRows = 0 } = {}) {
+  buildGroupWorksheet(workbook, group, styles, { coverRows = 0, isTransfer = false } = {}) {
     const firstPage = group.pages[0]?.page ?? group.pageStart;
     const lastPage = group.pages[group.pages.length - 1]?.page ?? group.pageEnd;
     const sheetName = `${firstPage}-${lastPage} ${group.label}`.slice(0, 31);
@@ -506,8 +547,12 @@ class RegisterReportService {
     }
 
     const pages = group.pages.length ? group.pages : [{ page: group.pageStart, placements: [] }];
-    for (const page of pages) {
-      const result = this.buildPage(worksheet, row, page, styles);
+    for (const [index, page] of pages.entries()) {
+      const result = this.buildPage(worksheet, row, page, styles, {
+        isTransfer,
+        isFirstPageOfGroup: index === 0,
+        transferTo: group.transferTo || null,
+      });
       row = result.endRow + 1;
       breaks.push({ id: result.endRow, max: 16383, man: 1 });
     }
@@ -644,7 +689,8 @@ class RegisterReportService {
    * @returns {Promise<{buffer: Buffer, filename: string, stats: object}>}
    */
   async generateBookExcel({ part, fiscalYear }) {
-    const partNumber = Number(part) === 2 ? 2 : 1;
+    const partNumber = [1, 2, TRANSFER_PART].includes(Number(part)) ? Number(part) : 1;
+    const isTransfer = partNumber === TRANSFER_PART;
     if (!fs.existsSync(TEMPLATE_FILE)) {
       const error = new Error('ไม่พบไฟล์ต้นแบบรายงาน (backend/templates/asset-register-template.xlsx)');
       error.statusCode = 500;
@@ -674,11 +720,12 @@ class RegisterReportService {
     const covers = [];
     book.groups.forEach((group, index) => {
       // ปกหลัก = กลุ่มแรก; ปกย่อย "วิทยุ อส." = กลุ่มที่ชื่อมี วิทยุ อส. (ตามต้นฉบับ 04 sheet2)
+      // เล่มตัดโอนไม่มีปก text box (ต้นฉบับชีต "ตัดโอน" ไม่มีรูปวาด)
       const isRadioCover = partNumber === 2 && /วิทยุ\s*อส\./.test(group.label || '');
-      const hasCover = index === 0 || isRadioCover || Boolean(group.coverTitle);
+      const hasCover = !isTransfer && (index === 0 || isRadioCover || Boolean(group.coverTitle));
       const coverRows = hasCover ? (isRadioCover ? RADIO_COVER_ROWS : COVER_ROWS) : 0;
 
-      this.buildGroupWorksheet(workbook, group, styles, { coverRows });
+      this.buildGroupWorksheet(workbook, group, styles, { coverRows, isTransfer });
       if (hasCover) {
         covers.push({
           sheetIndex: index + 1,
@@ -692,9 +739,18 @@ class RegisterReportService {
     const withCover = await this.injectCoverDrawings(buffer, { part: partNumber, covers });
 
     const fileYear = book.fiscalYear || fiscalYear || '';
+    const transferRecipients = [
+      ...new Set(book.groups.map((group) => (group.transferTo || '').trim()).filter(Boolean)),
+    ];
+    const transferName =
+      transferRecipients.length === 1
+        ? `05 ${fileYear} สบพ. ตัดโอนให้ ${transferRecipients[0]}.xlsx`
+        : `05 ${fileYear} สบพ. ตัดโอน.xlsx`;
     return {
       buffer: withCover,
-      filename: `${partNumber === 1 ? '03' : '04'} ${fileYear} สบร. (บำรุงรักษา) ส่วนที่ ${partNumber}.xlsx`,
+      filename: isTransfer
+        ? transferName
+        : `${partNumber === 1 ? '03' : '04'} ${fileYear} สบร. (บำรุงรักษา) ส่วนที่ ${partNumber}.xlsx`,
       stats: {
         part: partNumber,
         fiscalYear: book.fiscalYear,
@@ -711,3 +767,8 @@ class RegisterReportService {
 
 module.exports = new RegisterReportService();
 module.exports.wrapText = wrapText;
+/** จำนวนแถวที่ placement หนึ่งกินในตาราง (ใช้ตรวจพื้นที่ 22 แถว/แผ่น) */
+module.exports.countPlacementLines = (placement) => {
+  const lines = module.exports.buildItemLines(placement);
+  return Math.max(...Object.values(lines).map((value) => value.length), 1);
+};

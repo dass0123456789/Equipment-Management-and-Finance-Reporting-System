@@ -83,6 +83,22 @@ const createAssetValidator = [
     .withMessage('Location ID is required')
     .isUUID()
     .withMessage('Location ID must be a valid UUID'),
+  body('groupId')
+    .trim()
+    .notEmpty()
+    .withMessage('กรุณาเลือกกลุ่มหน้าในเล่มที่ต้องการจัดครุภัณฑ์เข้าเล่ม')
+    .isUUID()
+    .withMessage('Group ID must be a valid UUID'),
+  body('page')
+    .optional({ nullable: true })
+    .isInt({ min: 1 })
+    .withMessage('เลขแผ่นที่ต้องเป็นจำนวนเต็มตั้งแต่ 1 ขึ้นไป')
+    .toInt(),
+  body('newPage')
+    .optional({ nullable: true })
+    .isBoolean()
+    .withMessage('newPage ต้องเป็น true/false')
+    .toBoolean(),
   validate,
 ];
 
@@ -167,6 +183,21 @@ const updateAssetValidator = [
     .trim()
     .isUUID()
     .withMessage('Location ID must be a valid UUID'),
+  body('groupId')
+    .optional({ nullable: true })
+    .trim()
+    .isUUID()
+    .withMessage('Group ID must be a valid UUID'),
+  body('page')
+    .optional({ nullable: true })
+    .isInt({ min: 1 })
+    .withMessage('เลขแผ่นที่ต้องเป็นจำนวนเต็มตั้งแต่ 1 ขึ้นไป')
+    .toInt(),
+  body('newPage')
+    .optional({ nullable: true })
+    .isBoolean()
+    .withMessage('newPage ต้องเป็น true/false')
+    .toBoolean(),
   validate,
 ];
 
@@ -193,6 +224,10 @@ const listAssetQueryValidator = [
     .optional()
     .isIn(['ACTIVE', 'REPAIRING', 'DISPOSED'])
     .withMessage('Status must be one of: ACTIVE, REPAIRING, DISPOSED'),
+  query('unplaced')
+    .optional()
+    .isIn(['true', 'false', '1', '0'])
+    .withMessage('unplaced must be true/false'),
   query('page')
     .optional()
     .isInt({ min: 1 })

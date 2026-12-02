@@ -44,7 +44,16 @@ function toLines(text) {
 }
 
 function isPageStart(text) {
-  return /^แบบทะเบียนครุภัณฑ์/.test(text);
+  // ต้นฉบับชีต "ตัดโอน" พิมพ์ "แบบทะเทียนครุภัณฑ์" (ตก "บ") — ต้องรับทั้งสองแบบ
+  return /^แบบทะ(เบียน|เทียน)ครุภัณฑ์/.test(text);
+}
+
+/** ดึงหน่วยงานผู้รับโอนจากหัวเรื่อง "แบบทะเบียนครุภัณฑ์ สบพ. ตัดโอนให้ สวก." */
+function extractTransferTo(text) {
+  const match = /ตัดโอนให้\s*(.+)$/.exec(text);
+  if (!match) return null;
+  const value = match[1].replace(/[\s.…]+$/g, '').trim();
+  return value || null;
 }
 
 function isSignatureRow(row) {
@@ -134,7 +143,9 @@ function extractAgency(text) {
  * แกะ worksheet เดียว
  * @returns {{label, sheetName, orderIndex, pageStart, pageEnd, pages: Array}}
  */
-function parseWorksheet(worksheet, orderIndex) {
+function parseWorksheet(worksheet, orderIndex, options = {}) {
+  const { mode = 'register' } = options;
+  const isTransfer = mode === 'transfer';
   const spec = parseSheetSpec(worksheet.name);
   const pageMap = new Map();
   let currentPage = null;
@@ -143,6 +154,13 @@ function parseWorksheet(worksheet, orderIndex) {
   let currentItem = null;
   let pageMeta = { categories: [], types: [], agency: null, locationHint: null };
   const pageMetaMap = new Map();
+  let transferTo = null;
+
+  // ชีต "ตัดโอน" ไม่มีวันที่ในคอลัมน์ 1 — ใช้คอลัมน์หลัก (4/5/6/8) เป็นตัวบอกจุดเริ่มรายการใหม่
+  const TRANSFER_ITEM_COLUMNS = [4, 5, 6, 8];
+  const isTransferItemStart = (row) =>
+    isTransfer &&
+    TRANSFER_ITEM_COLUMNS.some((column) => cellText(row.getCell(column)) !== '');
 
   const flushItem = () => {
     if (!currentItem) return;
@@ -164,6 +182,10 @@ function parseWorksheet(worksheet, orderIndex) {
 
     if (isPageStart(colA)) {
       flushItem();
+      if (!transferTo) {
+        const found = extractTransferTo(colA);
+        if (found) transferTo = found;
+      }
       inPage = true;
       headerMode = false;
       currentPage = null;
@@ -232,7 +254,8 @@ function parseWorksheet(worksheet, orderIndex) {
     if (!anyText) continue;
 
     // แถวที่คอลัมน์ A มีค่า (รวมวันที่แบบ Date) = เริ่มรายการใหม่ (แถวต่อเนื่อง A ว่าง)
-    if (colAHasValue) {
+    // ชีตตัดโอนไม่มีวันที่ → ใช้คอลัมน์ 4/5/6/8 เป็นตัวบอกจุดเริ่มรายการ
+    if (colAHasValue || isTransferItemStart(row)) {
       flushItem();
       const rawA = row.getCell(1).value;
       currentItem = {
@@ -297,6 +320,7 @@ function parseWorksheet(worksheet, orderIndex) {
     orderIndex,
     pageStart: spec.pageStart ?? (foundPages.length ? Math.min(...foundPages) : null),
     pageEnd: spec.pageEnd ?? (foundPages.length ? Math.max(...foundPages) : null),
+    transferTo,
     pages,
     itemCount: pages.reduce((sum, p) => sum + p.items.length, 0),
   };
@@ -305,10 +329,13 @@ function parseWorksheet(worksheet, orderIndex) {
 /**
  * แกะไฟล์ .xlsx ทั้งไฟล์
  * @param {Buffer} buffer
- * @param {{ skipHidden?: boolean, skipLabels?: string[] }} options
+ * @param {{ skipHidden?: boolean, mode?: 'register'|'transfer' }} options
+ *   mode = 'register' (ค่าเริ่มต้น) → ข้าม sheet "ตัดโอน"
+ *   mode = 'transfer' → เลือกเฉพาะ sheet "ตัดโอน"
  */
 async function parseRegisterWorkbook(buffer, options = {}) {
-  const { skipHidden = true } = options;
+  const { skipHidden = true, mode = 'register' } = options;
+  const isTransfer = mode === 'transfer';
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(buffer);
 
@@ -317,9 +344,10 @@ async function parseRegisterWorkbook(buffer, options = {}) {
   for (const worksheet of workbook.worksheets) {
     if (!worksheet || worksheet.rowCount === 0) continue;
     if (skipHidden && worksheet.state && worksheet.state !== 'visible') continue;
-    if (SKIP_SHEET_LABELS.some((re) => re.test(worksheet.name))) continue;
+    const isTransferSheet = SKIP_SHEET_LABELS.some((re) => re.test(worksheet.name));
+    if (isTransfer ? !isTransferSheet : isTransferSheet) continue;
 
-    const parsed = parseWorksheet(worksheet, orderIndex);
+    const parsed = parseWorksheet(worksheet, orderIndex, { mode });
     if (parsed.itemCount === 0) continue;
     groups.push(parsed);
     orderIndex += 1;

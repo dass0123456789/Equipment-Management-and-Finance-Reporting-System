@@ -141,6 +141,14 @@ class ReportService {
       where.status = filters.status;
     }
 
+    // กรองตาม "ส่วนของเล่ม" (part 3 = เฉพาะรายการที่ถูกจัดเข้าเล่มตัดโอน)
+    if (filters.part !== undefined && filters.part !== null && filters.part !== '') {
+      const partNumber = Number(filters.part);
+      if ([1, 2, 3].includes(partNumber)) {
+        where.placements = { some: { group: { part: partNumber } } };
+      }
+    }
+
     return { where, fiscalYear };
   }
 

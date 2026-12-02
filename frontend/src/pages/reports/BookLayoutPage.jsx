@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import registerApi from '../../api/registerApi';
 import reportApi from '../../api/reportApi';
+import assetApi from '../../api/assetApi';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import { getCurrentFiscalYear } from '../../utils/thaiDate';
 import {
@@ -14,11 +15,14 @@ import {
   IoCloseOutline,
   IoAlertCircleOutline,
   IoCloudUploadOutline,
+  IoTrashOutline,
+  IoSearchOutline,
 } from 'react-icons/io5';
 
 const PART_LABELS = {
   1: 'ส่วนที่ 1 (ไฟล์ 03)',
   2: 'ส่วนที่ 2 (ไฟล์ 04)',
+  3: 'ส่วนที่ 3 (ตัดโอน — ไฟล์ 05)',
 };
 
 /** รายการที่ต้นฉบับไม่มีเลขครุภัณฑ์ (เลขตัวแทน BOOK-part-page-seq) */
@@ -68,8 +72,7 @@ const GroupCard = ({ group, expanded, onToggle, onChanged }) => {
     setMoveTarget(String(placement.page));
   };
 
-  const saveEdit = async (placement) => {
-    let parsed;
+  const saveEdit = async (placement) => {    let parsed;
     try {
       parsed = editingText.trim() ? JSON.parse(editingText) : null;
     } catch {
@@ -91,6 +94,20 @@ const GroupCard = ({ group, expanded, onToggle, onChanged }) => {
     }
   };
 
+  const handleRemove = async (placement) => {
+    const label = placement.asset?.name || placement.asset?.assetNumber || 'รายการนี้';
+    if (!window.confirm(`นำ “${label}” ออกจากเล่ม?\n(ลบเฉพาะตำแหน่งในเล่ม ไม่ลบข้อมูลครุภัณฑ์)`)) return;
+    try {
+      await registerApi.deletePlacement(placement.id);
+      toast.success('นำรายการออกจากเล่มแล้ว');
+      await loadPages();
+      onChanged();
+    } catch (error) {
+      console.error(error);
+      toast.error(error?.response?.data?.message || 'นำรายการออกจากเล่มไม่สำเร็จ');
+    }
+  };
+
   return (
     <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
       <button
@@ -104,7 +121,14 @@ const GroupCard = ({ group, expanded, onToggle, onChanged }) => {
           <IoChevronForwardOutline className="w-5 h-5 text-slate-400 flex-shrink-0" />
         )}
         <div className="flex-1 min-w-0">
-          <div className="text-sm font-bold text-slate-800 truncate">{group.label}</div>
+          <div className="text-sm font-bold text-slate-800 truncate">
+            {group.label}
+            {group.transferTo && (
+              <span className="ml-2 inline-flex items-center px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[11px] font-semibold align-middle">
+                ผู้รับโอน: {group.transferTo}
+              </span>
+            )}
+          </div>
           <div className="text-xs text-slate-500 mt-0.5">
             แผ่นที่ {group.pageStart}–{group.pageEnd} • {group.itemCount} รายการ •{' '}
             {group.pageCount} หน้าที่มีข้อมูล
@@ -164,23 +188,33 @@ const GroupCard = ({ group, expanded, onToggle, onChanged }) => {
                             {placement.asset?.name || '-'}
                           </div>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            editingId === placement.id ? setEditingId(null) : startEdit(placement)
-                          }
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-blue-700"
-                        >
-                          {editingId === placement.id ? (
-                            <>
-                              <IoCloseOutline className="w-4 h-4" /> ยกเลิก
-                            </>
-                          ) : (
-                            <>
-                              <IoPencilOutline className="w-4 h-4" /> แก้บรรทัด
-                            </>
-                          )}
-                        </button>
+                        <div className="flex flex-col items-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              editingId === placement.id ? setEditingId(null) : startEdit(placement)
+                            }
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-blue-700"
+                          >
+                            {editingId === placement.id ? (
+                              <>
+                                <IoCloseOutline className="w-4 h-4" /> ยกเลิก
+                              </>
+                            ) : (
+                              <>
+                                <IoPencilOutline className="w-4 h-4" /> แก้บรรทัด
+                              </>
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleRemove(placement)}
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-rose-600 hover:text-rose-700"
+                            title="นำออกจากเล่ม (ไม่ลบครุภัณฑ์)"
+                          >
+                            <IoTrashOutline className="w-4 h-4" /> นำออกจากเล่ม
+                          </button>
+                        </div>
                       </div>
 
                       {editingId === placement.id && (
@@ -236,6 +270,215 @@ export const BookLayoutPage = () => {
   const [loading, setLoading] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [expandedId, setExpandedId] = useState(null);
+  const [assignOpen, setAssignOpen] = useState(false);
+  const [unplaced, setUnplaced] = useState([]);
+  const [loadingUnplaced, setLoadingUnplaced] = useState(false);
+  const [assignGroupId, setAssignGroupId] = useState('');
+  const [assigning, setAssigning] = useState(false);
+  const [assignPage, setAssignPage] = useState('');
+  const [assignSlots, setAssignSlots] = useState([]);
+  const [assignNewPage, setAssignNewPage] = useState(null);
+  const [loadingSlots, setLoadingSlots] = useState(false);
+
+  // Modal: สร้างกลุ่มใหม่
+  const [createOpen, setCreateOpen] = useState(false);
+  const [createLabel, setCreateLabel] = useState('');
+  const [createTransferTo, setCreateTransferTo] = useState('');
+  const [creating, setCreating] = useState(false);
+
+  // Modal: เพิ่มครุภัณฑ์ (ที่มีอยู่แล้ว) เข้าเล่ม
+  const [addOpen, setAddOpen] = useState(false);
+  const [addGroupId, setAddGroupId] = useState('');
+  const [addPage, setAddPage] = useState('');
+  const [addSlots, setAddSlots] = useState([]);
+  const [addNewPage, setAddNewPage] = useState(null);
+  const [loadingAddSlots, setLoadingAddSlots] = useState(false);
+  const [assetSearch, setAssetSearch] = useState('');
+  const [assetResults, setAssetResults] = useState([]);
+  const [searchingAssets, setSearchingAssets] = useState(false);
+  const [selectedAsset, setSelectedAsset] = useState(null);
+  const [adding, setAdding] = useState(false);
+
+  // โหลดแผ่นของกลุ่มปลายทาง + ค่าเริ่มต้น "ต่อท้ายแผ่นสุดท้ายที่มีข้อมูล"
+  useEffect(() => {
+    if (!assignOpen || !assignGroupId) {
+      setAssignSlots([]);
+      setAssignNewPage(null);
+      setAssignPage('');
+      return;
+    }
+    let cancelled = false;
+    const fetchSlots = async () => {
+      setLoadingSlots(true);
+      try {
+        const res = await registerApi.getGroupSlots(assignGroupId);
+        const data = res?.data || res;
+        if (cancelled) return;
+        const slots = data.slots || [];
+        setAssignSlots(slots);
+        setAssignNewPage(data.newPage || null);
+        const last = data.lastPageWithItems ?? data.pageStart;
+        const lastSlot = slots.find((slot) => slot.page === last);
+        setAssignPage(lastSlot?.isFull && data.newPage?.canCreate ? 'new' : String(last));
+      } catch (error) {
+        console.error(error);
+        if (!cancelled) {
+          setAssignSlots([]);
+          setAssignNewPage(null);
+          setAssignPage('');
+          toast.error(
+            error?.response?.data?.message || 'ไม่สามารถโหลดรายการแผ่นของกลุ่มได้ กรุณารีเฟรชหน้า'
+          );
+        }
+      } finally {
+        if (!cancelled) setLoadingSlots(false);
+      }
+    };
+    fetchSlots();
+    return () => {
+      cancelled = true;
+    };
+  }, [assignOpen, assignGroupId]);
+
+  // โหลดแผ่นของกลุ่มที่เลือกใน modal "เพิ่มครุภัณฑ์เข้าเล่ม"
+  useEffect(() => {
+    if (!addOpen || !addGroupId) {
+      setAddSlots([]);
+      setAddNewPage(null);
+      setAddPage('');
+      return;
+    }
+    let cancelled = false;
+    const fetchSlots = async () => {
+      setLoadingAddSlots(true);
+      try {
+        const res = await registerApi.getGroupSlots(addGroupId);
+        const data = res?.data || res;
+        if (cancelled) return;
+        const slots = data.slots || [];
+        setAddSlots(slots);
+        setAddNewPage(data.newPage || null);
+        const last = data.lastPageWithItems ?? data.pageStart;
+        const lastSlot = slots.find((slot) => slot.page === last);
+        setAddPage(lastSlot?.isFull && data.newPage?.canCreate ? 'new' : String(last));
+      } catch (error) {
+        console.error(error);
+        if (!cancelled) {
+          setAddSlots([]);
+          setAddNewPage(null);
+          setAddPage('');
+          toast.error(error?.response?.data?.message || 'ไม่สามารถโหลดรายการแผ่นของกลุ่มได้');
+        }
+      } finally {
+        if (!cancelled) setLoadingAddSlots(false);
+      }
+    };
+    fetchSlots();
+    return () => {
+      cancelled = true;
+    };
+  }, [addOpen, addGroupId]);
+
+  // ค้นหาครุภัณฑ์ทั้งหมด (ไม่จำกัดว่าเคยอยู่ในเล่มหรือไม่)
+  useEffect(() => {
+    if (!addOpen) return undefined;
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      setSearchingAssets(true);
+      try {
+        const res = await assetApi.getAssets({ search: assetSearch.trim(), page: 1, limit: 20 });
+        const list = res?.data?.assets || res?.assets || [];
+        if (!cancelled) setAssetResults(Array.isArray(list) ? list : []);
+      } catch (error) {
+        console.error(error);
+        if (!cancelled) {
+          setAssetResults([]);
+          toast.error('ไม่สามารถค้นหาครุภัณฑ์ได้');
+        }
+      } finally {
+        if (!cancelled) setSearchingAssets(false);
+      }
+    }, 300);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [addOpen, assetSearch]);
+
+  const openCreate = () => {
+    setCreateLabel('');
+    setCreateTransferTo('');
+    setCreateOpen(true);
+  };
+
+  const handleCreateGroup = async () => {
+    if (!createLabel.trim()) {
+      toast.error('กรุณาระบุชื่อกลุ่มหน้า');
+      return;
+    }
+    setCreating(true);
+    try {
+      const created = await registerApi.createGroup({
+        part,
+        label: createLabel.trim(),
+        ...(part === 3 ? { transferTo: createTransferTo.trim() } : {}),
+      });
+      const data = created?.data || created;
+      toast.success(`สร้างกลุ่ม “${data?.label || createLabel.trim()}” แล้ว (เริ่มแผ่นที่ ${data?.pageStart ?? '-'})`);
+      setCreateOpen(false);
+      await loadGroups();
+    } catch (error) {
+      console.error(error);
+      toast.error(error?.response?.data?.message || 'สร้างกลุ่มไม่สำเร็จ');
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const openAdd = () => {
+    setAddOpen(true);
+    setAddGroupId('');
+    setAddPage('');
+    setAddSlots([]);
+    setAddNewPage(null);
+    setAssetSearch('');
+    setAssetResults([]);
+    setSelectedAsset(null);
+  };
+
+  const handleAddAsset = async () => {
+    if (!addGroupId) {
+      toast.error('กรุณาเลือกกลุ่มหน้าปลายทาง');
+      return;
+    }
+    if (!selectedAsset) {
+      toast.error('กรุณาเลือกครุภัณฑ์ที่ต้องการเพิ่มเข้าเล่ม');
+      return;
+    }
+    setAdding(true);
+    try {
+      const result = await registerApi.createPlacement({
+        part,
+        groupId: addGroupId,
+        assetId: selectedAsset.id,
+        ...(addPage === 'new'
+          ? { newPage: true }
+          : addPage !== ''
+            ? { page: Number(addPage) }
+            : {}),
+      });
+      toast.success(
+        `เพิ่ม “${selectedAsset.assetNumber || selectedAsset.name}” ที่แผ่นที่ ${result.page} แล้ว`
+      );
+      setAddOpen(false);
+      await loadGroups();
+    } catch (error) {
+      console.error(error);
+      toast.error(error?.response?.data?.message || 'เพิ่มครุภัณฑ์เข้าเล่มไม่สำเร็จ');
+    } finally {
+      setAdding(false);
+    }
+  };
 
   const loadGroups = useCallback(async () => {
     setLoading(true);
@@ -284,7 +527,9 @@ export const BookLayoutPage = () => {
       const match = /filename\*=UTF-8''([^;]+)/i.exec(disposition);
       const fileName = match
         ? decodeURIComponent(match[1])
-        : `${part === 1 ? '03' : '04'} ${fiscalYear} สบร. (บำรุงรักษา) ส่วนที่ ${part}.xlsx`;
+        : part === 3
+          ? `05 ${fiscalYear} สบพ. ตัดโอน.xlsx`
+          : `${part === 1 ? '03' : '04'} ${fiscalYear} สบร. (บำรุงรักษา) ส่วนที่ ${part}.xlsx`;
       reportApi.downloadBlob(blob, fileName);
       toast.success('ส่งออกเล่มทะเบียนสำเร็จ');
     } catch (error) {
@@ -296,15 +541,58 @@ export const BookLayoutPage = () => {
     }
   };
 
-  const handleAssignUnplaced = async () => {
-    if (!window.confirm('นำรายการที่ยังไม่ถูกจัดเข้าเล่ม ต่อท้ายกลุ่มสุดท้ายของเล่มนี้?')) return;
+  const openAssign = async () => {
+    setAssignOpen(true);
+    setAssignGroupId('');
+    setAssignPage('');
+    setAssignSlots([]);
+    setAssignNewPage(null);
+    setLoadingUnplaced(true);
     try {
-      const result = await registerApi.assignUnplaced(part);
-      toast.success(`เพิ่ม ${result.assigned} รายการ ต่อท้ายแผ่นที่ ${result.page}`);
+      const res = await registerApi.getUnplaced();
+      const list = Array.isArray(res) ? res : res?.data || [];
+      setUnplaced(list);
+    } catch (error) {
+      console.error(error);
+      toast.error('ไม่สามารถโหลดรายการที่ยังไม่ถูกจัดเข้าเล่มได้');
+      setUnplaced([]);
+    } finally {
+      setLoadingUnplaced(false);
+    }
+  };
+
+  const handleAssignUnplaced = async () => {
+    if (!assignGroupId) {
+      toast.error('กรุณาเลือกกลุ่มปลายทาง 1 กลุ่ม');
+      return;
+    }
+    if (unplaced.length === 0) {
+      toast.error('ไม่มีรายการที่ยังไม่ถูกจัดเข้าเล่ม');
+      return;
+    }
+    setAssigning(true);
+    try {
+      const result = await registerApi.assignUnplaced({
+        part,
+        groupId: assignGroupId,
+        assetIds: unplaced.map((asset) => asset.id),
+        ...(assignPage === 'new'
+          ? { newPage: true }
+          : assignPage !== ''
+            ? { page: Number(assignPage) }
+            : {}),
+      });
+      toast.success(
+        `เพิ่ม ${result.assigned} รายการ เริ่มที่แผ่นที่ ${result.page}` +
+          (result.pages?.length > 1 ? ` (ไล่ถึงแผ่นที่ ${result.pages[result.pages.length - 1]})` : '')
+      );
+      setAssignOpen(false);
       await loadGroups();
     } catch (error) {
       console.error(error);
       toast.error(error?.response?.data?.message || 'จัดรายการเข้าเล่มไม่สำเร็จ');
+    } finally {
+      setAssigning(false);
     }
   };
 
@@ -337,6 +625,7 @@ export const BookLayoutPage = () => {
             >
               <option value={1}>{PART_LABELS[1]}</option>
               <option value={2}>{PART_LABELS[2]}</option>
+              <option value={3}>{PART_LABELS[3]}</option>
             </select>
           </div>
           <div>
@@ -355,11 +644,27 @@ export const BookLayoutPage = () => {
           </div>
           <button
             type="button"
-            onClick={handleAssignUnplaced}
+            onClick={openAssign}
             className="inline-flex items-center gap-2 px-4 py-2 bg-slate-700 hover:bg-slate-800 text-white text-sm font-semibold rounded-lg"
           >
             <IoCloudUploadOutline className="w-4 h-4" />
             นำรายการที่ยังไม่ถูกจัดเข้าเล่ม
+          </button>
+          <button
+            type="button"
+            onClick={openAdd}
+            className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-lg"
+          >
+            <IoSearchOutline className="w-4 h-4" />
+            เพิ่มครุภัณฑ์เข้าเล่ม
+          </button>
+          <button
+            type="button"
+            onClick={openCreate}
+            className="inline-flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-semibold rounded-lg"
+          >
+            <IoAddCircleOutline className="w-4 h-4" />
+            สร้างกลุ่มใหม่
           </button>
           <button
             type="button"
@@ -401,6 +706,401 @@ export const BookLayoutPage = () => {
               onChanged={loadGroups}
             />
           ))}
+        </div>
+      )}
+
+      {/* Modal: นำรายการที่ยังไม่ถูกจัดเข้าเล่ม → เลือกกลุ่มปลายทาง */}
+      {assignOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+          <div className="w-full max-w-2xl bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200">
+              <div>
+                <h3 className="text-base font-bold text-slate-800">
+                  นำรายการที่ยังไม่ถูกจัดเข้าเล่ม
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  ต่อท้ายกลุ่มปลายทางที่เลือกตามลำดับการเพิ่มข้อมูล (สร้างแผ่นใหม่ให้ถ้าเต็ม)
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAssignOpen(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+                title="ปิด"
+              >
+                <IoCloseOutline className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="px-5 py-4 space-y-4 overflow-y-auto">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  กลุ่มปลายทาง (ส่วนที่ {part}) <span className="text-rose-500">*</span>
+                </label>
+                <select
+                  value={assignGroupId}
+                  onChange={(e) => setAssignGroupId(e.target.value)}
+                  className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="">-- เลือกกลุ่มหน้า --</option>
+                  {groups.map((group) => (
+                    <option key={group.id} value={group.id}>
+                      {group.label} (แผ่น {group.pageStart}-{group.pageEnd})
+                    </option>
+                  ))}
+                </select>
+                {groups.length === 0 && (
+                  <p className="text-[11px] text-amber-700 mt-1.5">
+                    ส่วนนี้ยังไม่มีกลุ่มหน้า — สร้างกลุ่มที่หน้าฟอร์มครุภัณฑ์ก่อน
+                  </p>
+                )}
+              </div>
+
+              {assignGroupId && (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    เริ่มลงข้อมูลที่แผ่น
+                  </label>
+                  <select
+                    value={assignPage}
+                    onChange={(e) => setAssignPage(e.target.value)}
+                    disabled={loadingSlots}
+                    className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-slate-100"
+                  >
+                    <option value="">
+                      {loadingSlots ? 'กำลังโหลดแผ่น...' : '-- ต่อท้ายแผ่นสุดท้ายอัตโนมัติ --'}
+                    </option>
+                    {assignSlots.map((slot) => (
+                      <option key={slot.page} value={String(slot.page)}>
+                        แผ่นที่ {slot.page} — ใช้ไป {slot.usedLines}/{slot.capacity} แถว
+                        {slot.isFull ? ' (เต็ม)' : ''}
+                      </option>
+                    ))}
+                    {assignNewPage && (
+                      <option value="new" disabled={!assignNewPage.canCreate}>
+                        {assignNewPage.canCreate
+                          ? `➕ สร้างแผ่นใหม่ (แผ่นที่ ${assignNewPage.page})`
+                          : `สร้างแผ่นใหม่ไม่ได้ (แผ่นที่ ${assignNewPage.page} ชนกลุ่มอื่น)`}
+                      </option>
+                    )}
+                  </select>
+                  <p className="text-[11px] text-slate-500 mt-1.5">
+                    รายการจะถูกเติมให้เต็มแผ่นที่เลือก แล้วไล่ต่อแผ่นถัดไปในกลุ่ม (สร้างแผ่นใหม่ให้ถ้าจำเป็น)
+                  </p>
+                  {assignNewPage && !assignNewPage.canCreate && (
+                    <p className="text-[11px] text-amber-700 mt-1">{assignNewPage.reason}</p>
+                  )}
+                </div>
+              )}
+
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="text-xs font-semibold text-slate-700">
+                    รายการที่ยังไม่ถูกจัดเข้าเล่ม
+                  </span>
+                  <span className="text-[11px] font-semibold text-slate-500">
+                    {loadingUnplaced ? 'กำลังโหลด...' : `${unplaced.length} รายการ`}
+                  </span>
+                </div>
+                <div className="border border-slate-200 rounded-xl max-h-64 overflow-y-auto divide-y divide-slate-100">
+                  {loadingUnplaced ? (
+                    <div className="py-8">
+                      <LoadingSpinner message="กำลังโหลดรายการ..." />
+                    </div>
+                  ) : unplaced.length === 0 ? (
+                    <p className="text-sm text-slate-500 text-center py-8">
+                      ไม่มีรายการที่ยังไม่ถูกจัดเข้าเล่ม
+                    </p>
+                  ) : (
+                    unplaced.map((asset) => (
+                      <div key={asset.id} className="px-3 py-2">
+                        <div className="text-xs font-mono font-semibold text-blue-600">
+                          {isPlaceholderAssetNumber(asset.assetNumber) ? (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded bg-sky-100 text-sky-700 text-[10px] font-sans font-semibold">
+                              ไม่มีเลข
+                            </span>
+                          ) : (
+                            asset.assetNumber
+                          )}
+                        </div>
+                        <div className="text-xs text-slate-600 line-clamp-1">{asset.name}</div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-3 px-5 py-4 border-t border-slate-200 bg-slate-50">
+              <button
+                type="button"
+                onClick={() => setAssignOpen(false)}
+                className="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg"
+              >
+                ยกเลิก
+              </button>
+              <button
+                type="button"
+                onClick={handleAssignUnplaced}
+                disabled={assigning || loadingUnplaced || unplaced.length === 0 || !assignGroupId}
+                className="px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg disabled:opacity-50"
+              >
+                {assigning ? 'กำลังจัดเข้าเล่ม...' : 'ยืนยันจัดเข้าเล่ม'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: สร้างกลุ่มใหม่ */}
+      {createOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+          <div className="w-full max-w-lg bg-white rounded-2xl shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200">
+              <div>
+                <h3 className="text-base font-bold text-slate-800">สร้างกลุ่มหน้าใหม่</h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  {PART_LABELS[part]} — ระบบจะตั้งแผ่นเริ่มต้นต่อท้ายส่วนนี้ให้อัตโนมัติ
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCreateOpen(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+                title="ปิด"
+              >
+                <IoCloseOutline className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="px-5 py-4 space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  ชื่อกลุ่มหน้า <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={createLabel}
+                  onChange={(e) => setCreateLabel(e.target.value)}
+                  placeholder={part === 3 ? 'เช่น ตัดโอน' : 'เช่น วิทยุ เครื่องมือ'}
+                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+
+              {part === 3 && (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    หน่วยงานผู้รับโอน
+                  </label>
+                  <input
+                    type="text"
+                    list="transfer-to-suggestions"
+                    value={createTransferTo}
+                    onChange={(e) => setCreateTransferTo(e.target.value)}
+                    placeholder="เช่น สวก. / สสว."
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                  <datalist id="transfer-to-suggestions">
+                    <option value="สวก." />
+                    <option value="สสว." />
+                  </datalist>
+                  <p className="text-[11px] text-slate-500 mt-1.5">
+                    ใช้ในหัวเรื่อง “แบบทะเบียนครุภัณฑ์ สบพ. ตัดโอนให้ …” และชื่อไฟล์ 05
+                  </p>
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center justify-end gap-3 px-5 py-4 border-t border-slate-200 bg-slate-50">
+              <button
+                type="button"
+                onClick={() => setCreateOpen(false)}
+                className="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg"
+              >
+                ยกเลิก
+              </button>
+              <button
+                type="button"
+                onClick={handleCreateGroup}
+                disabled={creating || !createLabel.trim()}
+                className="px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg disabled:opacity-50"
+              >
+                {creating ? 'กำลังสร้าง...' : 'สร้างกลุ่ม'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: เพิ่มครุภัณฑ์ (ที่มีอยู่แล้ว) เข้าเล่ม */}
+      {addOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+          <div className="w-full max-w-2xl bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200">
+              <div>
+                <h3 className="text-base font-bold text-slate-800">เพิ่มครุภัณฑ์เข้าเล่ม</h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  {PART_LABELS[part]} — ค้นหาครุภัณฑ์ใดก็ได้ (รวมรายการที่อยู่ในเล่มอื่นแล้ว)
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAddOpen(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+                title="ปิด"
+              >
+                <IoCloseOutline className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="px-5 py-4 space-y-4 overflow-y-auto">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  กลุ่มปลายทาง <span className="text-rose-500">*</span>
+                </label>
+                <select
+                  value={addGroupId}
+                  onChange={(e) => setAddGroupId(e.target.value)}
+                  className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="">-- เลือกกลุ่มหน้า --</option>
+                  {groups.map((group) => (
+                    <option key={group.id} value={group.id}>
+                      {group.label} (แผ่น {group.pageStart}-{group.pageEnd})
+                    </option>
+                  ))}
+                </select>
+                {groups.length === 0 && (
+                  <p className="text-[11px] text-amber-700 mt-1.5">
+                    ส่วนนี้ยังไม่มีกลุ่มหน้า — กด “สร้างกลุ่มใหม่” ก่อน
+                  </p>
+                )}
+              </div>
+
+              {addGroupId && (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    ลงข้อมูลที่แผ่น
+                  </label>
+                  <select
+                    value={addPage}
+                    onChange={(e) => setAddPage(e.target.value)}
+                    disabled={loadingAddSlots}
+                    className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-slate-100"
+                  >
+                    <option value="">
+                      {loadingAddSlots ? 'กำลังโหลดแผ่น...' : '-- ต่อท้ายแผ่นสุดท้ายอัตโนมัติ --'}
+                    </option>
+                    {addSlots.map((slot) => (
+                      <option key={slot.page} value={String(slot.page)}>
+                        แผ่นที่ {slot.page} — ใช้ไป {slot.usedLines}/{slot.capacity} แถว
+                        {slot.isFull ? ' (เต็ม)' : ''}
+                      </option>
+                    ))}
+                    {addNewPage && (
+                      <option value="new" disabled={!addNewPage.canCreate}>
+                        {addNewPage.canCreate
+                          ? `➕ สร้างแผ่นใหม่ (แผ่นที่ ${addNewPage.page})`
+                          : `สร้างแผ่นใหม่ไม่ได้ (แผ่นที่ ${addNewPage.page} ชนกลุ่มอื่น)`}
+                      </option>
+                    )}
+                  </select>
+                  <p className="text-[11px] text-slate-500 mt-1.5">
+                    รายการเดียว — ถ้าแผ่นที่เลือกไม่พอ ระบบจะแจ้งเตือน (ไม่ย้ายเงียบ ๆ)
+                  </p>
+                  {addNewPage && !addNewPage.canCreate && (
+                    <p className="text-[11px] text-amber-700 mt-1">{addNewPage.reason}</p>
+                  )}
+                </div>
+              )}
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  ค้นหาครุภัณฑ์ (เลขครุภัณฑ์ / ชื่อ / S/N)
+                </label>
+                <div className="relative">
+                  <IoSearchOutline className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={assetSearch}
+                    onChange={(e) => setAssetSearch(e.target.value)}
+                    placeholder="พิมพ์เพื่อค้นหา..."
+                    className="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+                <div className="mt-2 border border-slate-200 rounded-xl max-h-56 overflow-y-auto divide-y divide-slate-100">
+                  {searchingAssets ? (
+                    <div className="py-6">
+                      <LoadingSpinner message="กำลังค้นหา..." />
+                    </div>
+                  ) : assetResults.length === 0 ? (
+                    <p className="text-sm text-slate-500 text-center py-6">ไม่พบครุภัณฑ์</p>
+                  ) : (
+                    assetResults.map((asset) => {
+                      const active = selectedAsset?.id === asset.id;
+                      return (
+                        <button
+                          key={asset.id}
+                          type="button"
+                          onClick={() => setSelectedAsset(asset)}
+                          className={`w-full text-left px-3 py-2 transition-colors ${
+                            active ? 'bg-indigo-50' : 'hover:bg-slate-50'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-mono font-semibold text-blue-600">
+                              {isPlaceholderAssetNumber(asset.assetNumber) ? (
+                                <span className="inline-flex items-center px-2 py-0.5 rounded bg-sky-100 text-sky-700 text-[10px] font-sans font-semibold">
+                                  ไม่มีเลข
+                                </span>
+                              ) : (
+                                asset.assetNumber
+                              )}
+                            </span>
+                            {asset.placements?.length > 0 && (
+                              <span className="text-[10px] font-semibold text-slate-500">
+                                อยู่ในเล่มแล้ว {asset.placements.length} ที่
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-xs text-slate-600 line-clamp-1">{asset.name}</div>
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-3 px-5 py-4 border-t border-slate-200 bg-slate-50">
+              <div className="text-xs text-slate-600 truncate">
+                {selectedAsset ? (
+                  <>
+                    เลือก: <span className="font-semibold">{selectedAsset.assetNumber || selectedAsset.name}</span>
+                  </>
+                ) : (
+                  'ยังไม่ได้เลือกครุภัณฑ์'
+                )}
+              </div>
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setAddOpen(false)}
+                  className="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg"
+                >
+                  ยกเลิก
+                </button>
+                <button
+                  type="button"
+                  onClick={handleAddAsset}
+                  disabled={adding || !addGroupId || !selectedAsset}
+                  className="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg disabled:opacity-50"
+                >
+                  {adding ? 'กำลังเพิ่ม...' : 'เพิ่มเข้าเล่ม'}
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       )}
     </div>

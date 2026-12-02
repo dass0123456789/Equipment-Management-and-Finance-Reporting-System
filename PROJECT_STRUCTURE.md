@@ -64,7 +64,7 @@ project/
 │       │   ├── user.routes.js      # CRUD /api/users (ADMIN only)
 │       │   ├── qrcode.routes.js    # GET /api/qrcode/:assetNumber
 │       │   ├── report.routes.js    # GET /api/reports/fiscal-years, /preview, /export-excel, /export-book
-│       │   ├── register.routes.js  # CRUD โครงเล่มทะเบียน /api/register/groups, /placements, /assign-unplaced
+│       │   ├── register.routes.js  # CRUD โครงเล่มทะเบียน /api/register/groups, /placements, /unplaced, /assign-unplaced
 │       │   └── import.routes.js    # POST /api/imports/preview, /commit (multer memory, .xlsx ≤ 10 MB)
 │       │
 │       ├── controllers/
@@ -87,11 +87,12 @@ project/
 │       │   ├── user.service.js            # Business logic — Auth, Hash password, JWT
 │       │   ├── qrcode.service.js          # สร้าง QR Code (base64 / PNG buffer)
 │       │   ├── report.service.js          # (legacy) Export Excel จากไฟล์ต้นแบบ — ถูกแทนด้วย register-report.service.js
-│       │   ├── register-report.service.js # Render เล่มทะเบียน (กลุ่ม→แผ่นที่→บรรทัด) → .xlsx ตามต้นฉบับ
-│       │   ├── register-parse.service.js  # Parser ไฟล์ต้นฉบับ → กลุ่ม/แผ่นที่/รายการ + layoutLines (ใช้ร่วมกับ import)
+│       │   ├── register-report.service.js # Render เล่มทะเบียน 03/04 + เล่มตัดโอน 05 (กลุ่ม→แผ่นที่→บรรทัด) → .xlsx
+│       │   ├── register-parse.service.js  # Parser ไฟล์ต้นฉบับ → กลุ่ม/แผ่นที่/รายการ + layoutLines (โหมด register/transfer)
 │       │   ├── register-asset.service.js  # กติการ่วม seed/import: วันที่, จับคู่ Asset, ข้อมูลอ้างอิง, รหัสประเภท
-│       │   ├── register.service.js        # CRUD โครงเล่ม + แทรกแผ่นกลาง + assign unplaced
-│       │   └── import.service.js          # Import: parse (register-parse) → Asset + RegisterGroup/Placement (transaction)
+│       │   ├── register.service.js        # CRUD โครงเล่ม + transferTo + แทรกแผ่นกลาง + assign unplaced + เพิ่มครุภัณฑ์เข้าเล่ม
+│       │   ├── placement.service.js       # กติกากลางจัดรายการเข้าเล่ม: เลือกแผ่น/สร้างแผ่นใหม่/ไล่แผ่นเมื่อเต็ม (22 แถว)
+│       │   └── import.service.js          # Import: parse (register-parse) → Asset + RegisterGroup/Placement (part 1/2/3, transaction)
 │       │
 │       ├── validators/
 │       │   ├── common.validator.js        # Validation helpers (UUID, pagination)
@@ -183,8 +184,8 @@ project/
             │   └── ImportExcelPage.jsx         # นำเข้าไฟล์ Excel — อัปโหลด → ตัวอย่าง → ยืนยัน → สรุปผล
             │
             └── reports/
-                ├── ReportExportPage.jsx        # ออกรายงาน/เล่ม Excel ส่งกองคลัง (เลือกส่วนที่ 1/2)
-                └── BookLayoutPage.jsx          # จัดโครงเล่มทะเบียน — กลุ่ม/แผ่นที่/บรรทัด (ADMIN, ASSET_MANAGER)
+                ├── ReportExportPage.jsx        # ออกรายงาน/เล่ม Excel ส่งกองคลัง (เลือกส่วนที่ 1/2/3 ตัดโอน)
+                └── BookLayoutPage.jsx          # จัดโครงเล่มทะเบียน — กลุ่ม/แผ่นที่/บรรทัด + สร้างกลุ่ม/เพิ่มครุภัณฑ์เข้าเล่ม (ADMIN, ASSET_MANAGER)
 ```
 
 ---
@@ -212,7 +213,7 @@ project/
 | Endpoints | `POST /api/imports/preview` (แกะ+วางแผนเล่ม ไม่เขียน DB), `POST /api/imports/commit` (เขียน Asset + โครงเล่มใน transaction เดียว) — multipart: `file`, `part` (1\|2), `replaceGroups` |
 | สิทธิ์ | ADMIN และ ASSET_MANAGER (TECHNICIAN ไม่เห็นเมนูและเรียก API ไม่ได้) |
 | ไฟล์ที่รับ | `.xlsx` ≤ 10 MB ผ่าน multer memory storage (`import.routes.js`) |
-| Parser | `register-parse.service.js` ตัวเดียวกับ seed — กลุ่ม/แผ่นที่จริง/`layoutLines`; ข้าม sheet ซ่อนและ "ตัดโอน"; รับวันที่ไทย/พ.ศ. และราคา `2,700.-`, `2,621.50.-` |
+| Parser | `register-parse.service.js` ตัวเดียวกับ seed — กลุ่ม/แผ่นที่จริง/`layoutLines`; โหมด `register` ข้ามชีตซ่อนและ "ตัดโอน", โหมด `transfer` เลือกเฉพาะชีต "ตัดโอน" (พร้อม `transferTo`); รับวันที่ไทย/พ.ศ. และราคา `2,700.-`, `2,621.50.-` |
 | การบันทึก | จับคู่ Asset เดิมด้วยกฎเดียวกับ seed (`register-asset.service.js`) ไม่เจอจึงสร้าง; เขียน `RegisterGroup` + `RegisterPlacement`; กลุ่มเดิมไม่ถูกแตะเว้นแต่ `replaceGroups=true`; เลขซ้ำเติม `-2`, `-3`; รายการไม่มีเลข → `BOOK-{part}-{page}-{seq}`; ตรวจ 22 แถว/แผ่น (422) ก่อนเขียน |
 | สถานะ | derive จากข้อความคอลัมน์ 12 (หมายเหตุ/ผู้ใช้ครุภัณฑ์) เท่านั้น — ชำรุด/ทอดตลาด/จำหน่าย → DISPOSED, ส่งซ่อม/ซ่อม → REPAIRING, ไม่มี → ACTIVE |
 | หน้าเว็บ | `/imports` → `ImportExcelPage.jsx` (เลือกส่วนที่ 1/2 + checkbox แทนที่โครงเล่ม → ตัวอย่าง + สรุปเล่ม → ยืนยัน → สรุปผล) |
